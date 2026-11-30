@@ -191,6 +191,8 @@ export type AttackView = {
   hex: string;
   /** Every target, in order: "<Name> (<id>)", or "unit <id>" for one not in the hex. */
   targets: string[];
+  /** The same targets' unit ids, in the same order. */
+  targetIds: string[];
   /** Target ids the report does not show in the hex. */
   missingTargets: string[];
   /** Target factions we declare Ally, once each. */
@@ -448,6 +450,7 @@ export function attacksInOrders(input: {
       regionId: region.regionId,
       hex,
       targets,
+      targetIds,
       missingTargets,
       allies: [...allies].map(([id, name]) => ({ id, name })),
       withdraws,
