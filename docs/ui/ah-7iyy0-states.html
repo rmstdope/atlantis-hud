@@ -1,0 +1,239 @@
+<!doctype html>
+<!--
+  The house frame of a detailed drawing (cb-buko; the agreed look is docs/ui/cb-buko-tabs.html and
+  cb-buko-states.html). scripts/ux-sheet fills the two marker lines below; nothing else writes here.
+  Every class starts with `ux-' and only `body' is styled by element, so what is drawn inside a tab
+  keeps the product's own look.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The states — the export box · Sending an attack from the Attacks window to a battle simulator</title>
+<style>
+  body{margin:0;padding:1px 8px;background:#f4f4f5}
+  .ux-page{max-width:980px;margin:14px auto 30px;background:#fff;border:1px solid #e4e4e7;border-radius:10px}
+  .ux-head,.ux-tabs,.ux-intro{font-family:system-ui,-apple-system,sans-serif;line-height:normal;text-align:left;color:#18181b}
+  .ux-head{padding:14px 16px 0}
+  .ux-work{font-size:12px;color:#71717a;text-transform:uppercase;letter-spacing:.04em}
+  .ux-heading{margin:2px 0 10px;font-size:19px}
+  .ux-tabrow{position:relative}
+  .ux-tabrow::before,.ux-tabrow::after{content:"";position:absolute;top:0;bottom:1px;width:44px;pointer-events:none;opacity:0}
+  .ux-tabrow::before{left:0;background:linear-gradient(to left,rgba(255,255,255,0),#fff)}
+  .ux-tabrow::after{right:0;background:linear-gradient(to right,rgba(255,255,255,0),#fff)}
+  .ux-tabrow.ux-more-left::before,.ux-tabrow.ux-more-right::after{opacity:1}
+  .ux-tabs{display:flex;gap:4px;border-bottom:1px solid #e4e4e7;padding:0 16px;overflow-x:auto}
+  .ux-tab{flex:none;border:0;border-radius:0;background:none;margin:0;font:inherit;font-size:14px;padding:8px 12px;color:#52525b;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+  .ux-tab[aria-selected="true"]{color:#18181b;border-bottom-color:#7c3aed;font-weight:600}
+  .ux-tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;margin-left:6px;font-weight:600}
+  .ux-rec{background:#ede9fe;color:#5b21b6}
+  .ux-agreed{background:#dcfce7;color:#166534}
+  .ux-panel[hidden]{display:none!important}
+  .ux-intro{padding:12px 16px 4px}
+  .ux-name{margin:0;font-size:16px}
+  .ux-cost{margin:3px 0 0;font-size:13px;color:#52525b}
+  .ux-why{margin:3px 0 0;font-size:13px;color:#5b21b6}
+  .ux-draw{padding:12px 16px 16px}
+</style></head><body>
+
+<style>
+.hx{font:13px/1.45 ui-monospace,Menlo,monospace;background:#16181c;color:#d8d4c8;padding:18px;border-radius:6px}
+.hx .box{width:30rem;max-width:100%;box-sizing:border-box;margin:0 auto;background:#23262c;border:1px solid #3a3e46;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.hx .bar{display:flex;justify-content:space-between;align-items:center}
+.hx .x{border:1px solid #3a3e46;border-radius:3px;padding:0 6px;color:#9a968c}
+.hx .dim{color:#8a877e}.hx .ink{color:#e8e4d8}.hx .warn{color:#e0a340}.hx .brass{color:#c9a35a}.hx .sel{color:#6aa6e8}
+.hx .rule{border-top:1px solid #3a3e46;padding-top:8px}
+.hx .side{display:flex;flex-direction:column;gap:2px}
+.hx .side h4{margin:0;font-weight:normal;color:#c9a35a;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+.hx .n{display:flex;gap:8px}.hx .dot{width:1em}
+.hx .btns{display:flex;justify-content:flex-end;gap:8px}
+.hx .b{border:1px solid #3a3e46;border-radius:3px;padding:1px 8px;color:#b8b4a8}
+.hx .b.go{border-color:#c9a35a;color:#c9a35a}
+.hx .chk{display:flex;gap:6px;align-items:baseline}
+.hx .win{max-width:100%;box-sizing:border-box;background:#23262c;border:1px solid #3a3e46;border-radius:4px}
+.hx .wbar{display:flex;gap:8px;border-bottom:1px solid #3a3e46;padding:6px 8px}
+.hx .cols{display:grid;grid-template-columns:minmax(8rem,14rem) 1fr}
+.hx .rail{border-right:1px solid #3a3e46}
+.hx .row{padding:6px 8px;border-bottom:1px solid #2e3138}.hx .row.on{background:#2a3546}
+.hx .det{padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.hx .grp{border:1px solid #3a3e46;border-left:4px solid #c9a35a;border-radius:3px;padding:5px 8px}
+.hx .grp.out{border-left-color:#d05050}.hx .grp.out h4{color:#d05050}
+.hx .grp h4{margin:0;font-weight:normal;color:#c9a35a;text-transform:uppercase;font-size:12px;letter-spacing:.05em}
+.hx h4 .dim{text-transform:none;letter-spacing:0}
+.hx .pill{display:inline-block;border:1px solid #c9a35a;color:#c9a35a;border-radius:3px;padding:1px 8px}
+.hx .lnk{color:#6aa6e8;text-decoration:underline dotted}
+@media (max-width:600px){.hx .cols{grid-template-columns:1fr}.hx .rail{border-right:0;border-bottom:1px solid #3a3e46}}
+</style>
+<div class="ux-page">
+<header class="ux-head">
+<div class="ux-work">Sending an attack from the Attacks window to a battle simulator</div>
+<h1 class="ux-heading">The states — the export box</h1>
+</header>
+<div class="ux-tabrow"><div class="ux-tabs" role="tablist">
+<button type="button" class="ux-tab" role="tab" data-ux-tab="1" id="ux-tab-1" aria-controls="ux-panel-1" aria-selected="true" tabindex="0">Normal</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="2" id="ux-tab-2" aria-controls="ux-panel-2" aria-selected="false" tabindex="-1">Two factions attacked</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="3" id="ux-tab-3" aria-controls="ux-panel-3" aria-selected="false" tabindex="-1">Faction hidden</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="4" id="ux-tab-4" aria-controls="ux-panel-4" aria-selected="false" tabindex="-1">Target not seen</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="5" id="ux-tab-5" aria-controls="ux-panel-5" aria-selected="false" tabindex="-1">Nobody of ours fights</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="6" id="ux-tab-6" aria-controls="ux-panel-6" aria-selected="false" tabindex="-1">Still reading</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="7" id="ux-tab-7" aria-controls="ux-panel-7" aria-selected="false" tabindex="-1">Couldn&#39;t save</button>
+</div></div>
+<section class="ux-panel" role="tabpanel" id="ux-panel-1" aria-labelledby="ux-tab-1">
+<div class="ux-intro">
+<h2 class="ux-name">Normal</h2>
+<p class="ux-cost">One defending faction. Backline units go into the file standing behind.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="box"><div class="bar"><span class="ink">Export to battle simulator</span><span class="x">×</span></div>
+<div class="dim">This file opens in both atlantis.pekle.lv and the New Age simulator.</div>
+<div class="dim">Raiders (812) attacks Bandits (1203) in Plain (12,4)</div>
+<div class="rule"><div class="side"><h4>Attackers</h4><span class="ink">4 units · 45 men — the Frontline and Backline</span><span class="dim">Will not fight stays out of the file.</span></div></div><div class="side"><h4>Defenders</h4><span class="ink">3 units · 30 men — Bandit Clan (77)</span><span class="dim">Every unit of theirs you can see in Plain (12,4), not only the ones you attack.</span></div>
+<div class="rule ink">7 units will be exported.</div>
+<div class="n"><span class="dot warn">●</span><span class="dim">3 units belong to another faction. 2 of them go out with combat skills read from battle reports; the other goes out with none.</span></div>
+<div class="n"><span class="dot dim">●</span><span class="dim">Units whose faction you cannot see, and the defenders' allies, are not in the file.</span></div>
+<div class="btns"><span class="b">Cancel</span><span class="b go">Export…</span></div></div></div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-2" aria-labelledby="ux-tab-2" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Two factions attacked</h2>
+<p class="ux-cost">The attack names units of two factions; both whole forces defend.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="box"><div class="bar"><span class="ink">Export to battle simulator</span><span class="x">×</span></div>
+<div class="dim">This file opens in both atlantis.pekle.lv and the New Age simulator.</div>
+<div class="dim">Raiders (812) attacks Bandits (1203), Orc Band (1310) in Plain (12,4)</div>
+<div class="rule"><div class="side"><h4>Attackers</h4><span class="ink">4 units · 45 men — the Frontline and Backline</span><span class="dim">Will not fight stays out of the file.</span></div></div>
+<div class="side"><h4>Defenders</h4><span class="ink">5 units · 52 men — Bandit Clan (77), Orc Horde (90)</span><span class="dim">Every unit of theirs you can see in Plain (12,4), not only the ones you attack.</span></div>
+<div class="rule ink">9 units will be exported.</div>
+<div class="n"><span class="dot warn">●</span><span class="dim">5 units belong to another faction. All of them go out with combat skills read from battle reports.</span></div>
+<div class="n"><span class="dot dim">●</span><span class="dim">Units whose faction you cannot see, and the defenders' allies, are not in the file.</span></div>
+<div class="btns"><span class="b">Cancel</span><span class="b go">Export…</span></div></div></div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-3" aria-labelledby="ux-tab-3" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Faction hidden</h2>
+<p class="ux-cost">The attacked unit shows no faction, so nobody else can be added to it.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="box"><div class="bar"><span class="ink">Export to battle simulator</span><span class="x">×</span></div>
+<div class="dim">This file opens in both atlantis.pekle.lv and the New Age simulator.</div>
+<div class="dim">Raiders (812) attacks Bandits (1203) in Plain (12,4)</div>
+<div class="rule"><div class="side"><h4>Attackers</h4><span class="ink">4 units · 45 men — the Frontline and Backline</span><span class="dim">Will not fight stays out of the file.</span></div></div>
+<div class="side"><h4>Defenders</h4><span class="ink">1 unit · 10 men — Bandits (1203)</span><span class="dim">Bandits (1203) shows no faction, so it goes in alone.</span></div>
+<div class="rule ink">5 units will be exported.</div>
+<div class="n"><span class="dot warn">●</span><span class="dim">1 unit belongs to another faction. It goes out with no skills — no battle we have seen involved it.</span></div>
+<div class="n"><span class="dot dim">●</span><span class="dim">Units whose faction you cannot see, and the defenders' allies, are not in the file.</span></div>
+<div class="btns"><span class="b">Cancel</span><span class="b go">Export…</span></div></div></div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-4" aria-labelledby="ux-tab-4" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Target not seen</h2>
+<p class="ux-cost">The attacked unit isn&#39;t in the hex in this report: nothing is known about it, so the defending side is empty.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="box"><div class="bar"><span class="ink">Export to battle simulator</span><span class="x">×</span></div>
+<div class="dim">This file opens in both atlantis.pekle.lv and the New Age simulator.</div>
+<div class="dim">Raiders (812) attacks unit 1300 in Plain (12,4)</div>
+<div class="rule"><div class="side"><h4>Attackers</h4><span class="ink">4 units · 45 men — the Frontline and Backline</span><span class="dim">Will not fight stays out of the file.</span></div></div>
+<div class="side"><h4>Defenders</h4><span class="ink">none</span><span class="dim">Unit 1300 is not in Plain (12,4) in this report, so it is not in the file.</span></div>
+<div class="rule ink">4 units will be exported.</div>
+<div class="n"><span class="dot dim">●</span><span class="dim">The defending side will be empty. On the New Age simulator it holds one blank stand-in unit; replace it there.</span></div>
+<div class="btns"><span class="b">Cancel</span><span class="b go">Export…</span></div></div></div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-5" aria-labelledby="ux-tab-5" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Nobody of ours fights</h2>
+<p class="ux-cost">Every unit of ours is under Will not fight. The file can still go out, with the defenders only.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="box"><div class="bar"><span class="ink">Export to battle simulator</span><span class="x">×</span></div>
+<div class="dim">This file opens in both atlantis.pekle.lv and the New Age simulator.</div>
+<div class="dim">Raiders (812) attacks Bandits (1203) in Plain (12,4)</div>
+<div class="rule"><div class="side"><h4>Attackers</h4><span class="ink">none</span><span class="dim">Every unit of yours is under Will not fight.</span></div></div><div class="side"><h4>Defenders</h4><span class="ink">3 units · 30 men — Bandit Clan (77)</span><span class="dim">Every unit of theirs you can see in Plain (12,4), not only the ones you attack.</span></div>
+<div class="rule ink">3 units will be exported.</div>
+<div class="n"><span class="dot warn">●</span><span class="dim">3 units belong to another faction. 2 of them go out with combat skills read from battle reports; the other goes out with none.</span></div>
+<div class="n"><span class="dot dim">●</span><span class="dim">The attacking side will be empty. On the New Age simulator it holds one blank stand-in unit; replace it there.</span></div>
+<div class="n"><span class="dot dim">●</span><span class="dim">Units whose faction you cannot see, and the defenders' allies, are not in the file.</span></div>
+<div class="btns"><span class="b">Cancel</span><span class="b go">Export…</span></div></div></div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-6" aria-labelledby="ux-tab-6" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Still reading</h2>
+<p class="ux-cost">Battle reports are still being read for foreign skills; Export… waits, as in the Army export.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="box"><div class="bar"><span class="ink">Export to battle simulator</span><span class="x">×</span></div>
+<div class="dim">This file opens in both atlantis.pekle.lv and the New Age simulator.</div>
+<div class="dim">Raiders (812) attacks Bandits (1203) in Plain (12,4)</div>
+<div class="rule"><div class="side"><h4>Attackers</h4><span class="ink">4 units · 45 men — the Frontline and Backline</span><span class="dim">Will not fight stays out of the file.</span></div></div><div class="side"><h4>Defenders</h4><span class="ink">3 units · 30 men — Bandit Clan (77)</span><span class="dim">Every unit of theirs you can see in Plain (12,4), not only the ones you attack.</span></div>
+<div class="rule ink">7 units will be exported.</div>
+<div class="n"><span class="dot dim">●</span><span class="dim">Still reading this game's battle reports. The foreign units' skills are not counted yet.</span></div>
+<div class="n"><span class="dot dim">●</span><span class="dim">Units whose faction you cannot see, and the defenders' allies, are not in the file.</span></div>
+<div class="btns"><span class="b">Cancel</span><span class="b" style="color:#5e5b54">Export…</span></div></div></div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-7" aria-labelledby="ux-tab-7" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Couldn&#39;t save</h2>
+<p class="ux-cost">Writing the file failed; the box stays open so it can be tried again.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="box"><div class="bar"><span class="ink">Export to battle simulator</span><span class="x">×</span></div>
+<div class="dim">This file opens in both atlantis.pekle.lv and the New Age simulator.</div>
+<div class="dim">Raiders (812) attacks Bandits (1203) in Plain (12,4)</div>
+<div class="rule"><div class="side"><h4>Attackers</h4><span class="ink">4 units · 45 men — the Frontline and Backline</span><span class="dim">Will not fight stays out of the file.</span></div></div><div class="side"><h4>Defenders</h4><span class="ink">3 units · 30 men — Bandit Clan (77)</span><span class="dim">Every unit of theirs you can see in Plain (12,4), not only the ones you attack.</span></div>
+<div class="rule ink">7 units will be exported.</div>
+<div class="n"><span class="dot warn">●</span><span class="dim">3 units belong to another faction. 2 of them go out with combat skills read from battle reports; the other goes out with none.</span></div>
+<div class="n"><span class="dot dim">●</span><span class="dim">Units whose faction you cannot see, and the defenders' allies, are not in the file.</span></div>
+<div style="color:#e05a5a">Couldn't save the file: the disk is full.</div>
+<div class="btns"><span class="b">Cancel</span><span class="b go">Export…</span></div></div></div>
+</div>
+</section>
+</div>
+<script>
+// Tabs: one panel on screen, the left and right arrow keys move between them, nothing persists.
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ux-tabs > .ux-tab'));
+  if (!tabs.length) return;
+  var row = tabs[0].parentNode, wrap = row.parentNode;
+  function selected(){ return tabs.findIndex(function(t){ return t.getAttribute('aria-selected') === 'true'; }); }
+  // A faded edge on whichever side has tabs out of view.
+  function fade(){
+    wrap.classList.toggle('ux-more-left', row.scrollLeft > 1);
+    wrap.classList.toggle('ux-more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  }
+  // Scrolls the row alone: scrollIntoView would move the page too.
+  function reveal(tab){
+    var t = tab.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (t.left < r.left) row.scrollLeft -= r.left - t.left + 16;
+    else if (t.right > r.right) row.scrollLeft += t.right - r.right + 16;
+    fade();
+  }
+  function select(i){
+    tabs.forEach(function(t, n){
+      t.setAttribute('aria-selected', n === i ? 'true' : 'false');
+      t.tabIndex = n === i ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = n !== i;
+    });
+    reveal(tabs[i]);
+  }
+  tabs.forEach(function(t, i){ t.addEventListener('click', function(){ select(i); }); });
+  document.addEventListener('keydown', function(e){
+    var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    // A control a drawing carries (a field, a button, a slider) keeps its own arrows.
+    if (e.target.closest && e.target.closest('.ux-draw')) return;
+    e.preventDefault();
+    var focused = tabs.indexOf(document.activeElement) >= 0;
+    var i = (selected() + step + tabs.length) % tabs.length;
+    select(i);
+    if (focused) tabs[i].focus({preventScroll: true});
+  });
+  row.addEventListener('scroll', fade);
+  window.addEventListener('resize', fade);
+  window.addEventListener('load', function(){ reveal(tabs[selected()]); });
+  reveal(tabs[selected()]);
+})();
+</script></body></html>
