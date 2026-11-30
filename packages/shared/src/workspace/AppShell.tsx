@@ -6315,10 +6315,23 @@ export function AppShell({
       setAttackExportKey(null);
     }
   }, [attackExportGone]);
-  const attackExport =
-    attacksOpen && attackOnExport !== undefined && parsed?.header.turnNumber != null
-      ? attackExportOf(attackOnExport, parsed.regions, parsed.header.turnNumber)
-      : null;
+  // Built once per change to the attack or the report, not on every render while the box is up.
+  // The turn only stamps the snapshots' `seenTurn`, which the file never writes, so a report with
+  // no turn number still exports rather than leaving the button doing nothing.
+  const attackExport = useMemo(
+    () =>
+      attacksOpen && attackOnExport !== undefined && parsed
+        ? attackExportOf(attackOnExport, parsed.regions, parsed.header.turnNumber ?? 0)
+        : null,
+    [attacksOpen, attackOnExport, parsed]
+  );
+  const attackExportReadinessNow = useMemo(
+    () =>
+      attackExport === null
+        ? null
+        : attackExportReadiness(attackExport, derivedSkills, derivedStatus === "scanning", unreadTurns),
+    [attackExport, derivedSkills, derivedStatus, unreadTurns]
+  );
 
   const factionLabel = factionLabelOf(parsed);
   const turnLabel =
@@ -7717,10 +7730,10 @@ export function AppShell({
           }}
         />
       ) : null}
-      {attackExport !== null ? (
+      {attackExport !== null && attackExportReadinessNow !== null ? (
         <AttackExportDialog
           exp={attackExport}
-          readiness={attackExportReadiness(attackExport, derivedSkills, derivedStatus === "scanning", unreadTurns)}
+          readiness={attackExportReadinessNow}
           busy={attackExportBusy}
           error={attackExportError}
           onExport={() => void exportAttack(attackExport)}
