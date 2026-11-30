@@ -577,7 +577,11 @@ export function createIndexedDbWebStore(core: EngineTurnUpgrade): WebStore {
     await settle(transaction);
   };
 
-  /** Deletes one row by key. Resolves to whether it existed. */
+  /**
+   * Deletes one row by key. Resolves to whether it existed. Every store's key path is an array
+   * (`gameCollections`), so the key is an array too - `[id]`, never a bare `id`, which matches no
+   * row and deletes nothing (ah-e9grf).
+   */
   const remove = async (
     databasePath: string,
     storeName: string,
@@ -712,10 +716,10 @@ export function createIndexedDbWebStore(core: EngineTurnUpgrade): WebStore {
       read<StoredOrderDraft>(databasePath, ORDER_DRAFT_STORE, [factionId, turnNumber]),
     getHexNotes: (databasePath, _gameId) => readStore<StoredHexNote>(databasePath, HEX_NOTE_STORE),
     putHexNote: (note) => write(note.databasePath, HEX_NOTE_STORE, note),
-    deleteHexNote: (databasePath, _gameId, noteId) => remove(databasePath, HEX_NOTE_STORE, noteId),
+    deleteHexNote: (databasePath, _gameId, noteId) => remove(databasePath, HEX_NOTE_STORE, [noteId]),
     getArmies: (databasePath, _gameId) => readStore<StoredArmy>(databasePath, ARMY_STORE),
     putArmy: (army) => write(army.databasePath, ARMY_STORE, army),
-    deleteArmy: (databasePath, _gameId, armyId) => remove(databasePath, ARMY_STORE, armyId),
+    deleteArmy: (databasePath, _gameId, armyId) => remove(databasePath, ARMY_STORE, [armyId]),
     getAlliedMages: (databasePath, _gameId) =>
       readStore<StoredAlliedMage>(databasePath, ALLIED_MAGE_STORE),
     putAlliedMages: (databasePath, mages, removed) =>
@@ -894,10 +898,10 @@ export function createMemoryWebStore(): WebStore {
       read<StoredOrderDraft>(databasePath, ORDER_DRAFT_STORE, [factionId, turnNumber]),
     getHexNotes: (databasePath, _gameId) => readStore<StoredHexNote>(databasePath, HEX_NOTE_STORE),
     putHexNote: (note) => write(note.databasePath, HEX_NOTE_STORE, note),
-    deleteHexNote: (databasePath, _gameId, noteId) => remove(databasePath, HEX_NOTE_STORE, noteId),
+    deleteHexNote: (databasePath, _gameId, noteId) => remove(databasePath, HEX_NOTE_STORE, [noteId]),
     getArmies: (databasePath, _gameId) => readStore<StoredArmy>(databasePath, ARMY_STORE),
     putArmy: (army) => write(army.databasePath, ARMY_STORE, army),
-    deleteArmy: (databasePath, _gameId, armyId) => remove(databasePath, ARMY_STORE, armyId),
+    deleteArmy: (databasePath, _gameId, armyId) => remove(databasePath, ARMY_STORE, [armyId]),
     getAlliedMages: (databasePath, _gameId) =>
       readStore<StoredAlliedMage>(databasePath, ALLIED_MAGE_STORE),
     putAlliedMages: (databasePath, mages, removed) =>

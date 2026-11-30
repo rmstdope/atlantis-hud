@@ -275,3 +275,56 @@ describe("opening a game stored by a newer build", () => {
     expect((disk.rows as { turnNumber: number }[]).map((row) => row.turnNumber)).toEqual([72]);
   });
 });
+
+/**
+ * ah-e9grf (gh-2046): a deleted hex note came back after a reload. The `hexNotes` and `armies`
+ * stores are keyed by the key path `["id"]`, so IndexedDB holds each row under the array key
+ * `[id]`; a delete by the bare id string matched nothing. The in-memory store flattens both shapes
+ * to one key, which is why only this half could show it. A second store over the same IndexedDB is
+ * the reload.
+ */
+describe("deleting a row keyed by its id", () => {
+  const note = {
+    databasePath: DB,
+    id: "note-1",
+    gameId: GAME,
+    regionId: "1:2,3",
+    text: "mithril here",
+    onMap: true,
+    turn: 72,
+    createdAt: STAMP,
+    updatedAt: STAMP
+  };
+  const army = { databasePath: DB, id: "army-1", gameId: GAME, name: "North", members: [], createdAt: STAMP, updatedAt: STAMP };
+
+  it("removes a hex note for good, so a reload does not bring it back", async () => {
+    const before = createIndexedDbWebStore(await realCore());
+    await before.putHexNote(note);
+    await before.putHexNote({ ...note, id: "note-2" });
+
+    await expect(before.deleteHexNote(DB, GAME, "note-1")).resolves.toBe(true);
+
+    const reloaded = createIndexedDbWebStore(await realCore());
+    expect((await reloaded.getHexNotes(DB, GAME)).map((row) => row.id)).toEqual(["note-2"]);
+    await expect(reloaded.deleteHexNote(DB, GAME, "note-1")).resolves.toBe(false);
+  });
+
+  it("keeps an edited hex note's newest text across a reload", async () => {
+    const before = createIndexedDbWebStore(await realCore());
+    await before.putHexNote(note);
+    await before.putHexNote({ ...note, text: "no mithril after all", updatedAt: "2026-08-02T09:00:00Z" });
+
+    const reloaded = createIndexedDbWebStore(await realCore());
+    expect((await reloaded.getHexNotes(DB, GAME)).map((row) => row.text)).toEqual(["no mithril after all"]);
+  });
+
+  it("removes an army for good, so a reload does not bring it back", async () => {
+    const before = createIndexedDbWebStore(await realCore());
+    await before.putArmy(army);
+
+    await expect(before.deleteArmy(DB, GAME, "army-1")).resolves.toBe(true);
+
+    const reloaded = createIndexedDbWebStore(await realCore());
+    await expect(reloaded.getArmies(DB, GAME)).resolves.toEqual([]);
+  });
+});
