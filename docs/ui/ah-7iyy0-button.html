@@ -1,0 +1,148 @@
+<!doctype html>
+<!--
+  The house frame of a detailed drawing (cb-buko; the agreed look is docs/ui/cb-buko-tabs.html and
+  cb-buko-states.html). scripts/ux-sheet fills the two marker lines below; nothing else writes here.
+  Every class starts with `ux-' and only `body' is styled by element, so what is drawn inside a tab
+  keeps the product's own look.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where does the button sit? · Sending an attack from the Attacks window to a battle simulator</title>
+<style>
+  body{margin:0;padding:1px 8px;background:#f4f4f5}
+  .ux-page{max-width:980px;margin:14px auto 30px;background:#fff;border:1px solid #e4e4e7;border-radius:10px}
+  .ux-head,.ux-tabs,.ux-intro{font-family:system-ui,-apple-system,sans-serif;line-height:normal;text-align:left;color:#18181b}
+  .ux-head{padding:14px 16px 0}
+  .ux-work{font-size:12px;color:#71717a;text-transform:uppercase;letter-spacing:.04em}
+  .ux-heading{margin:2px 0 10px;font-size:19px}
+  .ux-tabrow{position:relative}
+  .ux-tabrow::before,.ux-tabrow::after{content:"";position:absolute;top:0;bottom:1px;width:44px;pointer-events:none;opacity:0}
+  .ux-tabrow::before{left:0;background:linear-gradient(to left,rgba(255,255,255,0),#fff)}
+  .ux-tabrow::after{right:0;background:linear-gradient(to right,rgba(255,255,255,0),#fff)}
+  .ux-tabrow.ux-more-left::before,.ux-tabrow.ux-more-right::after{opacity:1}
+  .ux-tabs{display:flex;gap:4px;border-bottom:1px solid #e4e4e7;padding:0 16px;overflow-x:auto}
+  .ux-tab{flex:none;border:0;border-radius:0;background:none;margin:0;font:inherit;font-size:14px;padding:8px 12px;color:#52525b;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+  .ux-tab[aria-selected="true"]{color:#18181b;border-bottom-color:#7c3aed;font-weight:600}
+  .ux-tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;margin-left:6px;font-weight:600}
+  .ux-rec{background:#ede9fe;color:#5b21b6}
+  .ux-agreed{background:#dcfce7;color:#166534}
+  .ux-panel[hidden]{display:none!important}
+  .ux-intro{padding:12px 16px 4px}
+  .ux-name{margin:0;font-size:16px}
+  .ux-cost{margin:3px 0 0;font-size:13px;color:#52525b}
+  .ux-why{margin:3px 0 0;font-size:13px;color:#5b21b6}
+  .ux-draw{padding:12px 16px 16px}
+</style></head><body>
+
+<style>
+.hx{font:13px/1.45 ui-monospace,Menlo,monospace;background:#16181c;color:#d8d4c8;padding:18px;border-radius:6px}
+.hx .box{width:30rem;max-width:100%;box-sizing:border-box;margin:0 auto;background:#23262c;border:1px solid #3a3e46;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.hx .bar{display:flex;justify-content:space-between;align-items:center}
+.hx .x{border:1px solid #3a3e46;border-radius:3px;padding:0 6px;color:#9a968c}
+.hx .dim{color:#8a877e}.hx .ink{color:#e8e4d8}.hx .warn{color:#e0a340}.hx .brass{color:#c9a35a}.hx .sel{color:#6aa6e8}
+.hx .rule{border-top:1px solid #3a3e46;padding-top:8px}
+.hx .side{display:flex;flex-direction:column;gap:2px}
+.hx .side h4{margin:0;font-weight:normal;color:#c9a35a;text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+.hx .n{display:flex;gap:8px}.hx .dot{width:1em}
+.hx .btns{display:flex;justify-content:flex-end;gap:8px}
+.hx .b{border:1px solid #3a3e46;border-radius:3px;padding:1px 8px;color:#b8b4a8}
+.hx .b.go{border-color:#c9a35a;color:#c9a35a}
+.hx .chk{display:flex;gap:6px;align-items:baseline}
+.hx .win{max-width:100%;box-sizing:border-box;background:#23262c;border:1px solid #3a3e46;border-radius:4px}
+.hx .wbar{display:flex;gap:8px;border-bottom:1px solid #3a3e46;padding:6px 8px}
+.hx .cols{display:grid;grid-template-columns:minmax(8rem,14rem) 1fr}
+.hx .rail{border-right:1px solid #3a3e46}
+.hx .row{padding:6px 8px;border-bottom:1px solid #2e3138}.hx .row.on{background:#2a3546}
+.hx .det{padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.hx .grp{border:1px solid #3a3e46;border-left:4px solid #c9a35a;border-radius:3px;padding:5px 8px}
+.hx .grp.out{border-left-color:#d05050}.hx .grp.out h4{color:#d05050}
+.hx .grp h4{margin:0;font-weight:normal;color:#c9a35a;text-transform:uppercase;font-size:12px;letter-spacing:.05em}
+.hx h4 .dim{text-transform:none;letter-spacing:0}
+.hx .pill{display:inline-block;border:1px solid #c9a35a;color:#c9a35a;border-radius:3px;padding:1px 8px}
+.hx .lnk{color:#6aa6e8;text-decoration:underline dotted}
+@media (max-width:600px){.hx .cols{grid-template-columns:1fr}.hx .rail{border-right:0;border-bottom:1px solid #3a3e46}}
+</style>
+<div class="ux-page">
+<header class="ux-head">
+<div class="ux-work">Sending an attack from the Attacks window to a battle simulator</div>
+<h1 class="ux-heading">Where does the button sit?</h1>
+</header>
+<div class="ux-tabrow"><div class="ux-tabs" role="tablist">
+<button type="button" class="ux-tab" role="tab" data-ux-tab="A" id="ux-tab-A" aria-controls="ux-panel-A" aria-selected="true" tabindex="0">A — Under the attack&#39;s title<span class="ux-tag ux-rec">Recommended</span><span class="ux-tag ux-agreed">Agreed</span></button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="B" id="ux-tab-B" aria-controls="ux-panel-B" aria-selected="false" tabindex="-1">B — In the window&#39;s top bar</button>
+</div></div>
+<section class="ux-panel" role="tabpanel" id="ux-panel-A" aria-labelledby="ux-tab-A">
+<div class="ux-intro">
+<h2 class="ux-name">A — Under the attack&#39;s title<span class="ux-tag ux-rec">Recommended</span><span class="ux-tag ux-agreed">Agreed</span></h2>
+<p class="ux-cost">Belongs clearly to the attack you are looking at; one more line above the groups.</p>
+<p class="ux-why">Recommended: It sits with the attack it exports, like &quot;show on map&quot; beside it, so there is no doubt which attack goes out.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="win"><div class="wbar"><span class="dim">Attacks · 2 in your orders</span><span style="flex:1"></span><span class="x">×</span></div>
+<div class="cols"><div class="rail"><div class="row on"><div class="ink">Raiders (812) → Bandits (1203)</div><div class="dim">Plain (12,4)</div></div><div class="row"><div class="ink">Guards (530) → Orcs (88)</div><div class="dim">Forest (9,7)</div></div></div>
+<div class="det"><div class="ink">Raiders (812) attacks Bandits (1203)</div><div class="dim">in Plain (12,4) · <span class="lnk">show on map</span></div>
+<div><span class="pill">Export to battle simulator…</span></div>
+<div class="grp"><h4>Frontline <span class="dim">3 units · 40 men</span></h4></div>
+<div class="grp"><h4>Backline <span class="dim">1 unit · 5 men</span></h4></div>
+<div class="grp out"><h4>Will not fight <span class="dim">1 unit · 3 men</span></h4></div></div></div></div></div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-B" aria-labelledby="ux-tab-B" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">B — In the window&#39;s top bar</h2>
+<p class="ux-cost">Always in the same place, but it exports whichever attack is selected, which is less obvious.</p>
+</div>
+<div class="ux-draw">
+<div class="hx"><div class="win"><div class="wbar"><span class="dim">Attacks · 2 in your orders</span><span style="flex:1"></span><span class="pill">Export to battle simulator…</span><span class="dim">☐ Compact view</span><span class="x">×</span></div>
+<div class="cols"><div class="rail"><div class="row on"><div class="ink">Raiders (812) → Bandits (1203)</div><div class="dim">Plain (12,4)</div></div><div class="row"><div class="ink">Guards (530) → Orcs (88)</div><div class="dim">Forest (9,7)</div></div></div>
+<div class="det"><div class="ink">Raiders (812) attacks Bandits (1203)</div><div class="dim">in Plain (12,4) · <span class="lnk">show on map</span></div>
+<div class="grp"><h4>Frontline <span class="dim">3 units · 40 men</span></h4></div>
+<div class="grp"><h4>Backline <span class="dim">1 unit · 5 men</span></h4></div>
+<div class="grp out"><h4>Will not fight <span class="dim">1 unit · 3 men</span></h4></div></div></div></div></div>
+</div>
+</section>
+</div>
+<script>
+// Tabs: one panel on screen, the left and right arrow keys move between them, nothing persists.
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ux-tabs > .ux-tab'));
+  if (!tabs.length) return;
+  var row = tabs[0].parentNode, wrap = row.parentNode;
+  function selected(){ return tabs.findIndex(function(t){ return t.getAttribute('aria-selected') === 'true'; }); }
+  // A faded edge on whichever side has tabs out of view.
+  function fade(){
+    wrap.classList.toggle('ux-more-left', row.scrollLeft > 1);
+    wrap.classList.toggle('ux-more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  }
+  // Scrolls the row alone: scrollIntoView would move the page too.
+  function reveal(tab){
+    var t = tab.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (t.left < r.left) row.scrollLeft -= r.left - t.left + 16;
+    else if (t.right > r.right) row.scrollLeft += t.right - r.right + 16;
+    fade();
+  }
+  function select(i){
+    tabs.forEach(function(t, n){
+      t.setAttribute('aria-selected', n === i ? 'true' : 'false');
+      t.tabIndex = n === i ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = n !== i;
+    });
+    reveal(tabs[i]);
+  }
+  tabs.forEach(function(t, i){ t.addEventListener('click', function(){ select(i); }); });
+  document.addEventListener('keydown', function(e){
+    var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    // A control a drawing carries (a field, a button, a slider) keeps its own arrows.
+    if (e.target.closest && e.target.closest('.ux-draw')) return;
+    e.preventDefault();
+    var focused = tabs.indexOf(document.activeElement) >= 0;
+    var i = (selected() + step + tabs.length) % tabs.length;
+    select(i);
+    if (focused) tabs[i].focus({preventScroll: true});
+  });
+  row.addEventListener('scroll', fade);
+  window.addEventListener('resize', fade);
+  window.addEventListener('load', function(){ reveal(tabs[selected()]); });
+  reveal(tabs[selected()]);
+})();
+</script></body></html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<!--
+  A starter sheet for one round of concept sketches (skills/agree-experience, "Sketching the idea
+  first"; the agreed look is docs/ui/cb-icwi-concept-sketches.html). Copy it to the scratchpad as
+  <id>-sketches-<round>.html, set TITLE and IDEAS, and replace each idea's draw function. Two to
+  four ideas, never one and never more. Set AGREED to the agreed idea's letter only for the copy
+  kept in docs/ui/: it circles that idea in red and writes "agreed" beside it.
+
+  The look is marker on a whiteboard: wobbly doubled strokes, a handwriting typeface, real words on
+  the screen, one blue accent plus hatched fill for what the idea is about, red notes and arrows in
+  the margin. Rectangles and words only; no styling, no exact sizes.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sketches, round 1 · Sending an attack from the Attacks window to a battle simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#fdfcf8;font-family:system-ui,sans-serif;color:#222}
+  header{padding:14px 20px;border-bottom:1px solid #ddd;background:#fff}
+  h1{margin:0;font-size:18px} p{margin:4px 0 0;font-size:13px;color:#555}
+  /* One idea above the other, each at full width, so a sheet reads on a narrow screen (cb-395b). */
+  main{padding:20px;max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+  svg{display:block;width:100%;height:auto;background:#fffef9;border:1px solid #e6e2d6;border-radius:4px}
+</style>
+<script>
+// The hand-drawn helper. Every stroke is drawn twice with a little jitter; the seed is fixed so a
+// sheet looks the same each time it is opened.
+const BLUE = '#1971c2', RED = '#c92a2a', INK = '#1e1e1e';
+function Sketch(svg, o){ this.svg = svg; this.o = Object.assign({stroke: INK, w: 2.4, jit: 1.4, double: true, font: "'Caveat', cursive"}, o || {}); this.seed = 7; }
+Sketch.prototype.r = function(){ this.seed = (this.seed * 9301 + 49297) % 233280; return this.seed / 233280 - 0.5; };
+Sketch.prototype.add = function(tag, attrs, text){ const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; this.svg.appendChild(e); return e; };
+Sketch.prototype.line = function(x1, y1, x2, y2, o){ o = Object.assign({}, this.o, o || {}); for (let p = 0; p < (o.double ? 2 : 1); p++){ const j = o.jit, mx = (x1 + x2) / 2 + this.r() * j * 2, my = (y1 + y2) / 2 + this.r() * j * 2; this.add('path', {d: `M${x1 + this.r() * j},${y1 + this.r() * j} Q${mx},${my} ${x2 + this.r() * j},${y2 + this.r() * j}`, fill: 'none', stroke: o.stroke, 'stroke-width': o.w * (p ? 0.7 : 1), 'stroke-linecap': 'round', opacity: p ? 0.6 : 1}); } };
+Sketch.prototype.rect = function(x, y, w, h, o){ this.line(x, y, x + w, y, o); this.line(x + w, y, x + w, y + h, o); this.line(x + w, y + h, x, y + h, o); this.line(x, y + h, x, y, o); };
+Sketch.prototype.hachure = function(x, y, w, h, color, gap){ gap = gap || 8; for (let i = -h; i < w; i += gap){ const ax = Math.max(x, x + i), ay = y + Math.max(0, -i), bx = Math.min(x + w, x + i + h), by = y + Math.min(h, w - i); this.line(ax, ay, bx, by, {stroke: color || BLUE, w: 1.3, double: false, jit: 0.8}); } };
+Sketch.prototype.text = function(x, y, s, o){ o = Object.assign({size: 22, fill: this.o.stroke, anchor: 'start'}, o || {}); this.add('text', {x, y, 'font-family': this.o.font, 'font-size': o.size, fill: o.fill, 'text-anchor': o.anchor}, s); };
+Sketch.prototype.arrow = function(x1, y1, x2, y2, o){ this.line(x1, y1, x2, y2, o); const a = Math.atan2(y2 - y1, x2 - x1); this.line(x2, y2, x2 - 12 * Math.cos(a - 0.5), y2 - 12 * Math.sin(a - 0.5), o); this.line(x2, y2, x2 - 12 * Math.cos(a + 0.5), y2 - 12 * Math.sin(a + 0.5), o); };
+Sketch.prototype.note = function(x, y, s){ this.text(x, y, s, {fill: RED}); };
+// A loose hand-drawn loop, squarish so it takes in a box's corners: the kept sheet's mark on the agreed idea.
+Sketch.prototype.ring = function(cx, cy, rx, ry){ const f = t => Math.sign(t) * Math.pow(Math.abs(t), 0.3); let d = ''; for (let a = 0; a <= 6.75; a += 0.12){ const k = 1 + this.r() * 0.025 + (a > 6.3 ? 0.04 : 0); d += (a ? ' L' : 'M') + (cx + rx * k * f(Math.cos(a))) + ',' + (cy + ry * k * f(Math.sin(a))); } this.add('path', {d, fill: 'none', stroke: RED, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}); };
+</script></head><body>
+<header><h1 id="title"></h1><p>Rough sketches of the idea. Which idea do we build on?</p></header>
+<main id="sheet"></main>
+<script>
+// ---- Edit from here --------------------------------------------------------------------------
+const TITLE = 'Sending an attack from the Attacks window to a battle simulator';
+const AGREED = 'B';
+function frame(s){
+  s.rect(10, 10, 520, 340); s.line(10, 46, 530, 46); s.text(24, 36, 'Attacks · 2 in your orders', {size: 22});
+  s.line(170, 46, 170, 350);
+  s.rect(18, 56, 144, 50); s.hachure(18, 56, 144, 50, '#aaa', 14); s.text(24, 76, 'Raiders → Bandits', {size: 15}); s.text(24, 98, 'Plain (12,4)', {size: 15, fill:'#777'});
+  s.text(24, 132, 'Guards → Orcs', {size: 15}); s.text(24, 152, 'Forest (9,7)', {size: 15, fill:'#777'});
+  s.text(182, 76, 'Raiders (812) attacks Bandits (1203)', {size: 18});
+  s.text(182, 98, 'in Plain (12,4) · show on map', {size: 15, fill:'#777'});
+  s.rect(182, 170, 336, 50); s.text(192, 190, 'FRONTLINE  3 units · 40 men', {size: 16});
+  s.rect(182, 228, 336, 40); s.text(192, 250, 'BACKLINE  1 unit · 5 men', {size: 16});
+  s.rect(182, 276, 336, 40); s.text(192, 298, 'WILL NOT FIGHT  1 unit', {size: 16});
+}
+const IDEAS = [
+  {letter: 'A', name: 'a button on the attack, file straight away', cost: 'no chance to see what goes in the file first', draw(s){
+    frame(s);
+    s.rect(182, 116, 200, 36, {stroke: BLUE}); s.hachure(182, 116, 200, 36, BLUE, 10);
+    s.text(192, 140, 'Export to simulator', {size: 19, fill: BLUE});
+    s.note(392, 132, 'one click →'); s.note(392, 156, 'the file downloads');
+  }},
+  {letter: 'B', name: 'a button on the attack, then a short check', cost: 'one more click, but the caveats are shown first', draw(s){
+    frame(s);
+    s.rect(182, 116, 200, 36, {stroke: BLUE}); s.text(192, 140, 'Export to simulator…', {size: 19, fill: BLUE});
+    s.add('rect',{x:250,y:150,width:270,height:186,fill:'#fffef9'}); s.rect(250, 150, 270, 186, {stroke: BLUE}); s.hachure(250, 150, 270, 14, BLUE, 8);
+    s.text(262, 176, 'Attackers: 4 units', {size: 18}); s.text(262, 202, 'Defenders: Bandits (1203)', {size: 18});
+    s.text(262, 230, '• 1 foreign unit: skills', {size: 16, fill:'#a60'}); s.text(262, 250, '  from battle reports', {size: 16, fill:'#a60'});
+    s.rect(400, 296, 100, 30); s.text(414, 318, 'Export…', {size: 18});
+    s.note(22, 230, 'like the'); s.note(22, 254, 'Army export'); s.note(22, 278, 'box');
+  }},
+  {letter: 'C', name: 'a button on each row of the list', cost: 'exports without opening the attack; small target, easy to miss', draw(s){
+    frame(s);
+    s.rect(132, 66, 26, 26, {stroke: BLUE}); s.hachure(132, 66, 26, 26, BLUE, 6); s.text(137, 86, '⤓', {size: 20, fill: BLUE});
+    s.rect(132, 120, 26, 26, {stroke: BLUE}); s.text(137, 140, '⤓', {size: 20, fill: BLUE});
+    s.arrow(80, 210, 136, 150, {stroke: RED}); s.note(24, 236, 'one per attack');
+  }},
+];
+// ---- to here ---------------------------------------------------------------------------------
+
+document.getElementById('title').textContent = TITLE;
+(function(){
+  // Each idea gets its own SVG, stacked down the page.
+  const sheet = document.getElementById('sheet'), x = 30, scale = 0.7, w = 460, h = 390;
+  IDEAS.forEach(idea => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    sheet.appendChild(svg);
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('transform', `translate(${x},28) scale(${scale})`);
+    svg.appendChild(g);
+    idea.draw(new Sketch(g));
+    const s = new Sketch(svg);
+    s.text(x + 5, 308, `${idea.letter} — ${idea.name}`, {size: 24});
+    s.text(x + 5, 333, idea.cost, {size: 20, fill: '#666'});
+    if (AGREED === idea.letter){ s.ring(x + 190, 184, 214, 176); s.text(x + 330, 378, 'agreed', {size: 26, fill: RED}); }
+  });
+})();
+</script></body></html>
