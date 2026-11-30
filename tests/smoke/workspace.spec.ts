@@ -4476,6 +4476,60 @@ test("the attacks chip shows who of ours an attack typed into the orders would m
 });
 
 /**
+ * ah-7iyy0: one attack leaves the Attacks window as the Army export's battle file. Silver Hand (25)
+ * has four scouts in Seven of Eight's hex; attacking one puts all four on the defending side
+ * (rules/com_muster).
+ */
+test("an attack in the Attacks window exports as a battle file", async ({ page }, testInfo) => {
+  await loadReport(page);
+  await openOrders(page, "18642");
+  await fillOrders(page, "ATTACK 1755");
+  await page.getByTestId("attacks-chip").click();
+  const dialog = page.getByTestId("attacks-dialog");
+  const open = page.getByTestId("attack-export-open");
+  await expect(open).toHaveText("Export to battle simulator…");
+
+  await open.click();
+  const box = page.getByTestId("attack-export-panel");
+  await expect(page.getByTestId("attack-export-close")).toBeFocused();
+  await expect(page.getByTestId("attack-export-attack")).toContainText("Seven of Eight (18642) attacks Scout (1755) in ");
+  await expect(page.getByTestId("attack-export-defenders")).toContainText("4 units · 4 men — Silver Hand (25)");
+  await expect(page.getByTestId("attack-export-notice").last()).toContainText(
+    "Units whose faction you cannot see, and the defenders' allies, are not in the file."
+  );
+
+  // Escape closes the box alone, and focus goes back to the button.
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(open).toBeFocused();
+
+  await open.click();
+  const downloading = page.waitForEvent("download");
+  await page.getByTestId("attack-export-confirm").click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("seven-of-eight-18642-vs-silver-hand-25.json");
+  const path = testInfo.outputPath("attack.json");
+  await download.saveAs(path);
+  const file = JSON.parse(readFileSync(path, "utf8")) as {
+    attackers: { units: { name: string }[] };
+    defenders: { units: { name: string }[] };
+    attacker: { units: unknown[] };
+    defender: { units: unknown[] };
+  };
+  expect(file.attackers.units.map((unit) => unit.name)).toContain("Seven of Eight (18642)");
+  expect(file.defenders.units.map((unit) => unit.name).sort()).toEqual(
+    ["Scout (1755)", "Scout (1766)", "Scout (2122)", "Scout (8768)"]
+  );
+  expect(file.defender.units).toHaveLength(4);
+
+  await expect(box).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("attack-detail")).toContainText("Seven of Eight (18642) attacks Scout (1755)");
+  await expect(page.getByTestId("import-status")).toContainText("exported Seven of Eight (18642) vs Silver Hand (25)");
+});
+
+/**
  * ah-fejfv: Compact view keeps every row one line, a name wider than the unit column included.
  * Boxes and the hover text, never the cut name's text, which WebKit's driver reads as "" once clipped.
  */
