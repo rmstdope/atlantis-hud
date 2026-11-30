@@ -169,8 +169,20 @@ export function battleFileOf(
   defenders: ArmyRecord | null,
   derived: DerivedSkills
 ): BattleFile {
-  const attackerSide = battleSideOf(attackers, derived);
-  const defenderSide = battleSideOf(defenders, derived);
+  return battleFileOfMembers(attackers?.members ?? [], defenders?.members ?? [], derived);
+}
+
+/**
+ * The same file from two lists of members rather than two Armies - what the Attacks window's export
+ * (`attackExport.ts`, ah-7iyy0) hands over, since a forecast attack is no saved Army.
+ */
+export function battleFileOfMembers(
+  attackers: readonly ArmyMemberRecord[],
+  defenders: readonly ArmyMemberRecord[],
+  derived: DerivedSkills
+): BattleFile {
+  const attackerSide: BattleSide = { units: attackers.map((member) => battleUnitOf(member, derived)) };
+  const defenderSide: BattleSide = { units: defenders.map((member) => battleUnitOf(member, derived)) };
   return {
     attackers: attackerSide,
     defenders: defenderSide,
@@ -185,13 +197,13 @@ export function battleFileText(file: BattleFile): string {
 }
 
 /**
- * An Army's name as a file-name fragment: lower case, every run of anything else one `-`.
+ * A name as a file-name fragment: lower case, every run of anything else one `-`.
  *
  * `gameBackup.ts`'s `backupFileName` has the same intent and is deliberately not reused: it
  * preserves case and spaces, is welded to its own `.atlantis-hud-game.json` suffix, and its
  * character class is not exported. This is the intent, not the code.
  */
-function slugOf(name: string): string {
+export function fileSlug(name: string): string {
   const slug = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/gu, "-")
@@ -205,7 +217,7 @@ export function battleFileName(
   defenders: ArmyRecord | null
 ): string {
   const names = [attackers, defenders].filter((army): army is ArmyRecord => army !== null);
-  return `${names.map((army) => slugOf(army.name)).join("-vs-") || "army"}.json`;
+  return `${names.map((army) => fileSlug(army.name)).join("-vs-") || "army"}.json`;
 }
 
 /** The header line after a written file. `exported Northern Host vs Coastal Watch`. */
@@ -285,12 +297,55 @@ export function exportReadiness(args: {
   const count = members.length;
 
   const remembered = members.filter((member) => memberIsStale(member, currentTurn)).length;
-  const foreign = members.filter((member) => !member.own).length;
 
   const notices: ExportNotice[] = [];
   if (remembered > 0) {
     notices.push({ kind: "remembered", text: rememberedText(remembered, count) });
   }
+
+  const caveats = caveatNotices({
+    members,
+    derived,
+    scanning,
+    unreadTurns,
+    attackersEmpty: attackers === null,
+    defendersEmpty: defenders === null
+  });
+  notices.push(...caveats.notices);
+
+  return {
+    count,
+    countText: countText(count),
+    refusal: null,
+    waiting: caveats.waiting,
+    notices
+  };
+}
+
+/** The sentence above the caveats: `7 units will be exported.` */
+export function countText(count: number): string {
+  return `${count} unit${count === 1 ? "" : "s"} will be exported.`;
+}
+
+/**
+ * The caveats about foreign skills, the scan and empty sides, in their order (L1) - every line
+ * after "remembered", shared with the Attacks window's export (ah-7iyy0) so the two boxes cannot
+ * word or order them differently.
+ *
+ * The empty-side lines are independent, attacking first. The Army export never has both, since it
+ * refuses an export with no Army on either side before it gets here.
+ */
+export function caveatNotices(args: {
+  members: readonly ArmyMemberRecord[];
+  derived: DerivedSkills;
+  scanning: boolean;
+  unreadTurns: number;
+  attackersEmpty: boolean;
+  defendersEmpty: boolean;
+}): { waiting: boolean; notices: ExportNotice[] } {
+  const { members, derived, scanning, unreadTurns, attackersEmpty, defendersEmpty } = args;
+  const notices: ExportNotice[] = [];
+  const foreign = members.filter((member) => !member.own).length;
 
   // Everything about the scan is inside `foreign > 0`, which is decision V1: an export with no
   // foreign units in it cannot be changed by the scan, so it is never made to wait for it and never
@@ -312,19 +367,13 @@ export function exportReadiness(args: {
     }
   }
 
-  if (attackers === null) {
+  if (attackersEmpty) {
     notices.push({ kind: "empty-side", text: `The attacking side will be empty.${STAND_IN_WARNING}` });
-  } else if (defenders === null) {
+  }
+  if (defendersEmpty) {
     notices.push({ kind: "empty-side", text: `The defending side will be empty.${STAND_IN_WARNING}` });
   }
-
-  return {
-    count,
-    countText: `${count} unit${count === 1 ? "" : "s"} will be exported.`,
-    refusal: null,
-    waiting,
-    notices
-  };
+  return { waiting, notices };
 }
 
 /** The three refusals, in their precedence. Only ever one at a time. */

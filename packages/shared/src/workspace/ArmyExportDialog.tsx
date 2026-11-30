@@ -4,6 +4,7 @@ import type { ArmyRecord } from "@atlantis/core-client";
 import { BOTH_SIMULATORS_TEXT, exportReadiness } from "../armyExport";
 import type { DerivedSkills } from "../battleSkills";
 import { DialogFrame } from "./DialogFrame";
+import { ExportNotices } from "./ExportNotices";
 
 /**
  * Which Armies fight, and which side each is on.
@@ -131,28 +132,7 @@ export function ArmyExportDialog({
       <p data-testid="army-export-summary" className="border-t border-edge pt-2 text-ink">
         {readiness.refusal ?? readiness.countText}
       </p>
-      {readiness.notices.map((notice) => (
-        <div key={notice.kind} className="flex gap-2" data-testid="army-export-notice">
-          {/*
-            The marker carries no meaning a reader needs - the colour is the whole of what it
-            says, and the text says it in words as well. Two columns so a wrapped second line
-            hangs under the first rather than under the marker.
-          */}
-          <span
-            aria-hidden="true"
-            className={
-              // Grey for the transient waiting line as well as the empty side (L1): neither is a
-              // caveat about the file, and the waiting one is a state about to end.
-              notice.kind === "empty-side" || notice.kind === "scanning"
-                ? "text-ink-dim"
-                : "text-warn"
-            }
-          >
-            ●
-          </span>
-          <span className="text-ink-dim">{notice.text}</span>
-        </div>
-      ))}
+      <ExportNotices notices={readiness.notices} testId="army-export-notice" />
       {error ? (
         <p data-testid="army-export-error" className="text-danger">
           {error}
