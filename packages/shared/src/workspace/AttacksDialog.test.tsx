@@ -21,6 +21,7 @@ const view = (overrides: Partial<AttackView> = {}): AttackView => ({
   regionId: "1:12,4",
   hex: "Plain (12,4)",
   targets: ["Bandits (1203)", "Bandits (1204)"],
+  targetIds: ["1203", "1204"],
   missingTargets: [],
   allies: [],
   withdraws: false,
@@ -35,7 +36,8 @@ const SPIES = view({
   attackerId: "1022",
   attackerName: "Spies",
   hex: "Forest (13,5)",
-  targets: ["Guardsmen (77)"]
+  targets: ["Guardsmen (77)"],
+  targetIds: ["77"]
 });
 
 function render(
@@ -52,6 +54,8 @@ function render(
       onSelect={() => {}}
       onShowOnMap={() => {}}
       onGoToUnit={() => {}}
+      onExport={() => {}}
+      exportButtonRef={{ current: null }}
       onDismiss={() => {}}
     />
   );
@@ -230,6 +234,19 @@ describe("the Attacks window", () => {
       "Unit 1203 is not in Plain (12,4) in this report. The attack happens only if Raiders can see it there."
     );
     expect(text.indexOf("not in Plain")).toBeLessThan(text.indexOf("Frontline"));
+  });
+
+  it("offers the export on its own line under the title, above the groups, and not on an ally attack (ah-7iyy0)", () => {
+    const { html } = render([view()]);
+    const button = /<button[^>]*data-testid="attack-export-open"[^>]*>([^<]*)<\/button>/u.exec(html);
+    expect(button?.[1]).toBe("Export to battle simulator…");
+    expect(html.indexOf("attack-export-open")).toBeGreaterThan(html.indexOf("show on map"));
+    expect(html.indexOf("attack-export-open")).toBeLessThan(html.indexOf('data-testid="attack-group-frontline"'));
+    // Only the detail carries it: neither the list rows nor the bar.
+    expect(html.split('data-testid="attack-export-open"')).toHaveLength(2);
+
+    const ally = view({ allies: [{ id: "77", name: "Bandit Clan" }], withdraws: true });
+    expect(render([ally]).html).not.toContain("attack-export-open");
   });
 
   it("says so when the orders hold no attacks any more", () => {

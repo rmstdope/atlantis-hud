@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
+import { ATTACK_EXPORT_BUTTON_TEXT, canExportAttack } from "../attackExport";
 import {
   allyBannerText,
   attackRowText,
@@ -37,6 +38,8 @@ export function AttacksDialog({
   onSelect,
   onShowOnMap,
   onGoToUnit,
+  onExport,
+  exportButtonRef,
   onDismiss
 }: {
   attacks: AttackView[];
@@ -46,6 +49,10 @@ export function AttacksDialog({
   onSelect: (key: string) => void;
   onShowOnMap: (regionId: string) => void;
   onGoToUnit: (unitId: string, regionId: string) => void;
+  /** Opens the battle-file export for the attack on screen (ah-7iyy0). */
+  onExport: (key: string) => void;
+  /** The export button, for the shell to hand focus back to when its box closes. */
+  exportButtonRef: RefObject<HTMLButtonElement | null>;
   onDismiss: () => void;
 }) {
   const selected = attacks.find((attack) => attack.key === selectedKey) ?? attacks[0] ?? null;
@@ -113,6 +120,8 @@ export function AttacksDialog({
             compact={compact}
             onShowOnMap={onShowOnMap}
             onGoToUnit={onGoToUnit}
+            onExport={onExport}
+            exportButtonRef={exportButtonRef}
           />
         </div>
       )}
@@ -124,12 +133,16 @@ function AttackDetail({
   attack,
   compact,
   onShowOnMap,
-  onGoToUnit
+  onGoToUnit,
+  onExport,
+  exportButtonRef
 }: {
   attack: AttackView;
   compact: boolean;
   onShowOnMap: (regionId: string) => void;
   onGoToUnit: (unitId: string, regionId: string) => void;
+  onExport: (key: string) => void;
+  exportButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
   return (
     <div data-testid="attack-detail" className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
@@ -147,6 +160,21 @@ function AttackDetail({
           </button>
         </p>
       </div>
+
+      {/* ah-7iyy0: its own line, and never on an ally attack, where there is no battle to simulate. */}
+      {canExportAttack(attack) ? (
+        <div>
+          <button
+            type="button"
+            ref={exportButtonRef}
+            data-testid="attack-export-open"
+            onClick={() => onExport(attack.key)}
+            className="whitespace-nowrap rounded border border-brass px-2 py-0.5 text-brass hover:bg-brass/10"
+          >
+            {ATTACK_EXPORT_BUTTON_TEXT}
+          </button>
+        </div>
+      ) : null}
 
       {attack.allies.map((faction) => (
         <p

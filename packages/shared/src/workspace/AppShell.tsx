@@ -51,12 +51,14 @@ import type { MapSizes, UnitRef } from "@atlantis/core-client";
 import { gameMapOf, mapShapeJson } from "../mapShape";
 import {
   deliverArmyExport,
+  deliverAttackExport,
   deliverGameBackupExport,
   deliverMageSheetExport,
   deliverStudyOrdersExport,
   deliverMapExport
 } from "./exportActions";
 import { exportedStatus } from "../armyExport";
+import { attackExportOf, attackExportReadiness, type AttackExport } from "../attackExport";
 import {
   EMPTY_MEMORY,
   mergeTurn,
@@ -290,6 +292,7 @@ import { sendDisabledReason } from "./sendOrdersView";
 import { performOrdersSend } from "./sendOrders";
 import { BattlesDialog } from "./BattlesDialog";
 import { AttacksDialog } from "./AttacksDialog";
+import { AttackExportDialog } from "./AttackExportDialog";
 import { ProductionDialog } from "./ProductionDialog";
 import { productionView, statesRegionLimit } from "./productionView";
 import { battleHexes } from "./battles";
@@ -1211,6 +1214,12 @@ export function AppShell({
   const [attacksOpen, setAttacksOpen] = useState(false);
   const [selectedAttackKey, setSelectedAttackKey] = useState<string | null>(null);
   const attacksChipRef = useRef<HTMLButtonElement>(null);
+  // ah-7iyy0: which attack's battle-file box is open over the Attacks window, if any. Only the key:
+  // the box is rebuilt from the attack on every render, so it never shows a stale line-up.
+  const [attackExportKey, setAttackExportKey] = useState<string | null>(null);
+  const [attackExportBusy, setAttackExportBusy] = useState(false);
+  const [attackExportError, setAttackExportError] = useState<string | null>(null);
+  const attackExportButtonRef = useRef<HTMLButtonElement>(null);
   // The Production window (ah-nneu). Transient like `battlesOpen`: every opening reads the orders fresh.
   const [productionOpen, setProductionOpen] = useState(false);
   const [selectedBattleIndex, setSelectedBattleIndex] = useState(0);
@@ -6268,6 +6277,49 @@ export function AppShell({
     [saveTextFile]
   );
 
+  /**
+   * Writes one forecast attack out as a battle file (`ah-7iyy0`). The Army export's contract: a
+   * cancelled save dialog leaves the box standing and says nothing; a written file closes it, leaves
+   * the Attacks window on the same attack, and says so at the top of the app.
+   */
+  const exportAttack = useCallback(
+    async (exp: AttackExport) => {
+      setAttackExportError(null);
+      await runReported(
+        async () => {
+          const path = await deliverAttackExport(saveTextFile, exp, useBattleSkillsStore.getState().skills);
+          if (path === null) {
+            return;
+          }
+          setAttackExportKey(null);
+          requestAnimationFrame(() => attackExportButtonRef.current?.focus());
+          setStatus(noticeStatus(exp.status));
+        },
+        setAttackExportError,
+        { busy: setAttackExportBusy }
+      );
+    },
+    [saveTextFile]
+  );
+  const closeAttackExport = () => {
+    setAttackExportKey(null);
+    // As the Attacks window hands focus to its chip: a frame later, after a backdrop press is done.
+    requestAnimationFrame(() => attackExportButtonRef.current?.focus());
+  };
+  const attackOnExport = attackExportKey === null ? undefined : attacks.find((attack) => attack.key === attackExportKey);
+  // A box whose window closed, or whose attack an edit removed, is closed for good, rather than
+  // coming back when the window reopens or an undo restores the order.
+  const attackExportGone = attackExportKey !== null && (!attacksOpen || attackOnExport === undefined);
+  useEffect(() => {
+    if (attackExportGone) {
+      setAttackExportKey(null);
+    }
+  }, [attackExportGone]);
+  const attackExport =
+    attacksOpen && attackOnExport !== undefined && parsed?.header.turnNumber != null
+      ? attackExportOf(attackOnExport, parsed.regions, parsed.header.turnNumber)
+      : null;
+
   const factionLabel = factionLabelOf(parsed);
   const turnLabel =
     parsed?.header.turnNumber === null || parsed?.header.turnNumber === undefined
@@ -7650,6 +7702,11 @@ export function AppShell({
             setAttacksOpen(false);
             goToUnit(unitId, null, regionId);
           }}
+          onExport={(key) => {
+            setAttackExportError(null);
+            setAttackExportKey(key);
+          }}
+          exportButtonRef={attackExportButtonRef}
           onDismiss={() => {
             // Closing hands focus back to the chip, unless the last attack went with it; going to a
             // unit or the map leaves focus wherever that selection puts it. The backdrop dismisses
@@ -7658,6 +7715,16 @@ export function AppShell({
             setAttacksOpen(false);
             requestAnimationFrame(() => attacksChipRef.current?.focus());
           }}
+        />
+      ) : null}
+      {attackExport !== null ? (
+        <AttackExportDialog
+          exp={attackExport}
+          readiness={attackExportReadiness(attackExport, derivedSkills, derivedStatus === "scanning", unreadTurns)}
+          busy={attackExportBusy}
+          error={attackExportError}
+          onExport={() => void exportAttack(attackExport)}
+          onDismiss={closeAttackExport}
         />
       ) : null}
       {productionOpen && parsed ? (
