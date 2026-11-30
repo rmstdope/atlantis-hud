@@ -236,7 +236,14 @@ export function exportedStatus(
  *
  * The order of the union is the order the notices appear (decision L1 of `ah-1mpx.6.2`).
  */
-export type NoticeKind = "remembered" | "scanning" | "foreign" | "unread-turns" | "empty-side";
+export type NoticeKind =
+  | "remembered"
+  | "scanning"
+  | "foreign"
+  | "unread-turns"
+  | "empty-side"
+  /** The Attacks window's export alone: who a forecast cannot put in the file (ah-7iyy0). */
+  | "left-out";
 
 /** One line under the count. */
 export type ExportNotice = { kind: NoticeKind; text: string };

@@ -8,7 +8,8 @@
  */
 
 import type { ArmyRecord, CoreClient, MapExportContent } from "@atlantis/core-client";
-import { battleFileName, battleFileOf, battleFileText } from "../armyExport";
+import { battleFileName, battleFileOf, battleFileOfMembers, battleFileText } from "../armyExport";
+import type { AttackExport } from "../attackExport";
 import type { DerivedSkills } from "../battleSkills";
 import type { TextFileSaver } from "../downloadFile";
 import { backupFileName } from "../gameBackup";
@@ -123,6 +124,25 @@ export async function deliverArmyExport(
   return saveTextFile(
     battleFileName(attackers, defenders),
     battleFileText(battleFileOf(attackers, defenders, derived)),
+    "application/json"
+  );
+}
+
+/**
+ * Builds and delivers one forecast attack as a battle file (`ah-7iyy0`) - the Army export's file,
+ * from the members `attackExportOf` chose rather than from two Armies.
+ *
+ * Resolves with the path written, `""` for a browser download, or `null` when the player cancelled
+ * the save - the caller uses that to decide whether the box may close.
+ */
+export async function deliverAttackExport(
+  saveTextFile: TextFileSaver,
+  exp: Pick<AttackExport, "attackerMembers" | "defenderMembers" | "fileName">,
+  derived: DerivedSkills
+): Promise<string | null> {
+  return saveTextFile(
+    exp.fileName,
+    battleFileText(battleFileOfMembers(exp.attackerMembers, exp.defenderMembers, derived)),
     "application/json"
   );
 }

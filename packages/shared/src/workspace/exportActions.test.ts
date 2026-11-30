@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   deliverArmyExport,
+  deliverAttackExport,
   deliverGameBackupExport,
   deliverMageSheetExport,
   deliverMapExport,
   deliverOrdersExport
 } from "./exportActions";
-import { battleFileOf, battleFileText } from "../armyExport";
+import { battleFileOf, battleFileOfMembers, battleFileText } from "../armyExport";
 import { NO_DERIVED_SKILLS } from "../battleSkills";
 import type { ArmyMemberRecord, ArmyRecord } from "@atlantis/core-client";
 import { exportFileName } from "../mapExport";
@@ -157,6 +158,49 @@ describe("deliverArmyExport", () => {
     const saveTextFile = vi.fn().mockResolvedValue(null);
 
     await expect(deliverArmyExport(saveTextFile, army("Northern Host"), null, NO_DERIVED_SKILLS)).resolves.toBeNull();
+  });
+
+  it("battleFileOf is battleFileOfMembers over the Armies' members", () => {
+    const northern = army("Northern Host");
+    expect(battleFileOf(northern, null, NO_DERIVED_SKILLS)).toEqual(
+      battleFileOfMembers(northern.members, [], NO_DERIVED_SKILLS)
+    );
+  });
+});
+
+/** An attack from the Attacks window (ah-7iyy0). */
+describe("deliverAttackExport", () => {
+  it("saves the attack's file under its name as JSON", async () => {
+    const saveTextFile = vi.fn().mockResolvedValue("");
+    const attacker: ArmyMemberRecord = {
+      unitId: "812",
+      name: "Raiders",
+      factionId: "95",
+      factionName: "Borg TNG",
+      own: true,
+      regionId: "1:7,53",
+      flags: ["behind"],
+      items: [],
+      skills: [],
+      combatSpell: null,
+      men: 20,
+      seenTurn: 71,
+      seenAt: ""
+    };
+    const defender = { ...attacker, unitId: "1203", name: "Bandits", own: false, factionId: "77" };
+    const exp = {
+      attackerMembers: [attacker],
+      defenderMembers: [defender],
+      fileName: "raiders-812-vs-bandit-clan-77.json"
+    };
+
+    await expect(deliverAttackExport(saveTextFile, exp, NO_DERIVED_SKILLS)).resolves.toBe("");
+
+    expect(saveTextFile).toHaveBeenCalledWith(
+      "raiders-812-vs-bandit-clan-77.json",
+      battleFileText(battleFileOfMembers([attacker], [defender], NO_DERIVED_SKILLS)),
+      "application/json"
+    );
   });
 });
 
