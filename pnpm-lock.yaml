@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@codemirror/view@6.44.2':
+    hash: n72gweewz737lj2nall7f53h3q
+    path: patches/@codemirror__view@6.44.2.patch
+
 importers:
 
   .:
@@ -203,7 +208,7 @@ importers:
         version: 6.7.6
       '@codemirror/view':
         specifier: ^6.44.2
-        version: 6.44.2
+        version: 6.44.2(patch_hash=n72gweewz737lj2nall7f53h3q)
       '@fontsource/architects-daughter':
         specifier: ^5.3.0
         version: 5.3.0
@@ -5191,21 +5196,21 @@ snapshots:
     dependencies:
       '@codemirror/language': 6.13.1
       '@codemirror/state': 6.7.6
-      '@codemirror/view': 6.44.2
+      '@codemirror/view': 6.44.2(patch_hash=n72gweewz737lj2nall7f53h3q)
       '@lezer/common': 1.5.7
 
   '@codemirror/commands@6.11.2':
     dependencies:
       '@codemirror/language': 6.13.1
       '@codemirror/state': 6.7.6
-      '@codemirror/view': 6.44.2
+      '@codemirror/view': 6.44.2(patch_hash=n72gweewz737lj2nall7f53h3q)
       '@lezer/common': 1.5.7
 
   '@codemirror/language@6.13.1':
     dependencies:
       '@codemirror/state': 6.7.6
       '@codemirror/streamparser': 6.0.0
-      '@codemirror/view': 6.44.2
+      '@codemirror/view': 6.44.2(patch_hash=n72gweewz737lj2nall7f53h3q)
       '@lezer/common': 1.5.6
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.12
@@ -5214,7 +5219,7 @@ snapshots:
   '@codemirror/lint@6.9.8':
     dependencies:
       '@codemirror/state': 6.7.6
-      '@codemirror/view': 6.44.2
+      '@codemirror/view': 6.44.2(patch_hash=n72gweewz737lj2nall7f53h3q)
       crelt: 1.0.7
 
   '@codemirror/state@6.7.6':
@@ -5223,7 +5228,7 @@ snapshots:
 
   '@codemirror/streamparser@6.0.0': {}
 
-  '@codemirror/view@6.44.2':
+  '@codemirror/view@6.44.2(patch_hash=n72gweewz737lj2nall7f53h3q)':
     dependencies:
       '@codemirror/state': 6.7.6
       crelt: 1.0.7
