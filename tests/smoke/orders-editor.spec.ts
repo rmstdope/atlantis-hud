@@ -652,6 +652,24 @@ test("turning Order OCD on tidies the unit already on screen", async ({ page }) 
   await expectOrders(page, /^MOVE N\nSTUDY COMBAT/);
 });
 
+/**
+ * ah-6q8tz: typing over the whole draft leaves exactly what was typed. @codemirror/view 6.44
+ * read a stray line break after the last line when a typed character replaced a selection that
+ * spanned several lines, so the draft gained an empty line at the end. patches/ restores the
+ * guard 6.43 kept.
+ */
+test("typing over a select-all of a multi-line draft leaves no stray empty line", async ({ page }) => {
+  await openEditor(page);
+  await fillOrders(page, "work\ntax");
+  await expectOrders(page, /^work\ntax/);
+
+  await ordersInput(page).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("study");
+
+  await expectOrders(page, /^study$/);
+});
+
 // The Order OCD walks below prove the editor's wiring - Enter, the dedent of a finished closer,
 // the caret, undo, the tidy's clock. Which depth a line gets is `orderIndent`'s decision and is
 // pinned in `orderIndent.test.ts` (`lineDepths`, `indentBlock`, `contentChanges`); a walk whose
