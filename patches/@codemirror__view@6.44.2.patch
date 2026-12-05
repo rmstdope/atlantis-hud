@@ -1,0 +1,86 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index a16387f46d565aa3716de5650757b6d593683207..b26b72f73fe835872cc8a9898998f6664d0d3f0b 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -4111,6 +4111,10 @@ class DOMReader {
+         this.text = "";
+         this.afterBreak = true;
+         this.lineSeparator = view.state.facet(state.EditorState.lineSeparator);
++        // atlantis-hud patch (ah-6q8tz): the last top-level node has no line after it, whatever
++        // its tile's possibly stale breakAfter says - the guard 6.43.15 kept as
++        // `parent != this.view.contentDOM`.
++        this.contentDOM = view.contentDOM;
+     }
+     append(text) {
+         this.text += text;
+@@ -4131,7 +4135,7 @@ class DOMReader {
+                     if (tile && !tile.parent)
+                         break;
+                     this.findPointAtEnd(cur);
+-                    if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
++                    if (tile ? tile.breakAfter && !this.isLastTopLevel(cur) : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                         this.lineBreak();
+                     }
+                 }
+@@ -4172,7 +4176,7 @@ class DOMReader {
+                         cur = child;
+                         continue;
+                     }
+-                    else if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
++                    else if (tile ? tile.breakAfter && !this.isLastTopLevel(cur) : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                         this.lineBreak();
+                     }
+                 }
+@@ -4181,6 +4185,9 @@ class DOMReader {
+         }
+         return this;
+     }
++    isLastTopLevel(node) {
++        return node.parentNode == this.contentDOM && !node.nextSibling;
++    }
+     readTextNode(node) {
+         let text = node.nodeValue;
+         for (let point of this.points)
+diff --git a/dist/index.js b/dist/index.js
+index 66dd7d59910ead8521b4f287baa4d51b0ae2632b..c9fa0451edde53e97a994b64155b44a517fc339c 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -4107,6 +4107,10 @@ class DOMReader {
+         this.text = "";
+         this.afterBreak = true;
+         this.lineSeparator = view.state.facet(EditorState.lineSeparator);
++        // atlantis-hud patch (ah-6q8tz): the last top-level node has no line after it, whatever
++        // its tile's possibly stale breakAfter says - the guard 6.43.15 kept as
++        // `parent != this.view.contentDOM`.
++        this.contentDOM = view.contentDOM;
+     }
+     append(text) {
+         this.text += text;
+@@ -4127,7 +4131,7 @@ class DOMReader {
+                     if (tile && !tile.parent)
+                         break;
+                     this.findPointAtEnd(cur);
+-                    if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
++                    if (tile ? tile.breakAfter && !this.isLastTopLevel(cur) : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                         this.lineBreak();
+                     }
+                 }
+@@ -4168,7 +4172,7 @@ class DOMReader {
+                         cur = child;
+                         continue;
+                     }
+-                    else if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
++                    else if (tile ? tile.breakAfter && !this.isLastTopLevel(cur) : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                         this.lineBreak();
+                     }
+                 }
+@@ -4177,6 +4181,9 @@ class DOMReader {
+         }
+         return this;
+     }
++    isLastTopLevel(node) {
++        return node.parentNode == this.contentDOM && !node.nextSibling;
++    }
+     readTextNode(node) {
+         let text = node.nodeValue;
+         for (let point of this.points)
