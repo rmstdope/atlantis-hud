@@ -432,8 +432,8 @@ describe("merging an allied report", () => {
 
 /**
  * The known map is a declared query (ah-9j8ss), crossing as three positional arguments the same
- * way `export_map` does. What is worth pinning here is that `null` passes through unchanged - a `""` there would be a real ruleset to the Rust side, not
- * "none given".
+ * way `export_map` does. What is worth pinning here is that `null` passes through unchanged - a
+ * `""` there would be a real ruleset to the Rust side, not "none given".
  */
 describe("known map", () => {
   const ANSWER = { hexes: [], currentTurn: 6 };

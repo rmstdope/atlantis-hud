@@ -282,17 +282,16 @@ describe("wasmModuleMembers", () => {
   it("counts a member whose parameters span lines", () => {
     const webCoreAdapterTs = `
       export type CoreWasmModule = {
-        plan_route_state(
-          rulesetJson: string,
-          rawReport: string,
-          rememberedJson: string,
-          unitId: string,
-          destination: string
-        ): RoutePlanResponse;
+        completions_at_caret_state(
+          linePrefix: string,
+          rulesetJson: string | null,
+          rawReport: string | null,
+          unitId: string | null
+        ): CaretCompletions;
 };
     `;
 
-    expect(wasmModuleMembers(webCoreAdapterTs)).toEqual({ plan_route_state: 5 });
+    expect(wasmModuleMembers(webCoreAdapterTs)).toEqual({ completions_at_caret_state: 4 });
   });
 });
 

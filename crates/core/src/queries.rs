@@ -552,16 +552,20 @@ mod tests {
     #[test]
     fn answers_plan_route_as_the_core_function_does() {
         let ruleset = atlantis_hud_fixtures::RULESET_JSON;
+        // Distinct and non-empty, so a body that swapped the last two arguments would disagree
+        // with the direct call (or be refused), rather than pass on two empty strings.
+        const MAP: &str = r#"{"width":72,"height":96,"wrapX":true,"wrapY":false}"#;
+        const CARRYING: &str = r#"{"HORS":1}"#;
 
         let answered = ask(
             "plan_route",
-            json!([ruleset, REPORT, "[]", "683", "1:36,2", "", ""]),
+            json!([ruleset, REPORT, "[]", "683", "1:36,2", MAP, CARRYING]),
         )
         .expect("answered");
 
         let direct = crate::cache::with_global(|cache| {
             crate::movement::request::plan_on_map(
-                cache, ruleset, REPORT, "[]", "683", "1:36,2", "", "",
+                cache, ruleset, REPORT, "[]", "683", "1:36,2", MAP, CARRYING,
             )
         })
         .expect("a usable ruleset");
