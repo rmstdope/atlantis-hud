@@ -52,6 +52,14 @@ describe("tidyStep", () => {
     ).toEqual([false, false, false]);
   });
 
+  // ah-bdx8b on its real path: a unit opens with the setting on before the vocabulary has landed.
+  it("does not tidy when the vocabulary arrives after a unit opened with the setting on", () => {
+    expect(run(initialTidyState(true), [inputs(true, false), inputs(true, true)])).toEqual([
+      false,
+      false
+    ]);
+  });
+
   it("lets another unit opening settle a switch-on still waiting for the vocabulary", () => {
     expect(
       run(initialTidyState(false), [inputs(true, false), { kind: "unit-opened" }, inputs(true)])
