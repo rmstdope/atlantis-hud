@@ -99,6 +99,7 @@ import { describeMerge } from "../foreignReport";
 import { mapExportRefusal } from "../mapExport";
 import { describeMapExportAdded } from "../mapExportPrompt";
 import { reduce as reduceFileQuestion, type FileQuestionState } from "./fileQuestionState";
+import { focusAfterPress } from "./focusWhen";
 import {
   AUTOSAVE_CEILING_MS,
   AUTOSAVE_IDLE_MS,
@@ -7722,11 +7723,9 @@ export function AppShell({
           exportButtonRef={attackExportButtonRef}
           onDismiss={() => {
             // Closing hands focus back to the chip, unless the last attack went with it; going to a
-            // unit or the map leaves focus wherever that selection puts it. The backdrop dismisses
-            // on pointerdown, and that press's own mousedown would then move focus to the body once
-            // the backdrop is gone, so focus is handed back a frame later, after the press.
+            // unit or the map leaves focus wherever that selection puts it.
             setAttacksOpen(false);
-            requestAnimationFrame(() => attacksChipRef.current?.focus());
+            focusAfterPress(attacksChipRef);
           }}
         />
       ) : null}

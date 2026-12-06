@@ -7,6 +7,7 @@ import { backupGameIdentity } from "../gameBackup";
 import { gameNameOf } from "../gameSession";
 import { describeError } from "./shellAction";
 import { useEscapeToDismiss } from "./dismissLayer";
+import { useFocusWhen } from "./focusWhen";
 import { GameForm } from "./GameForm";
 import { PopoverFrame } from "./popover";
 import { POPOVER_BODY_MAX_H } from "./primitives";
@@ -56,11 +57,7 @@ export function RemoveGameConfirm({
   // otherwise drop focus to the body. `autoFocus` only fires when the panel mounts, so Try again
   // has to be given focus as it appears.
   const retryRef = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    if (failure !== null) {
-      retryRef.current?.focus();
-    }
-  }, [failure]);
+  useFocusWhen(retryRef, failure);
 
   return (
     <div data-testid={`game-delete-confirm-${gameId}`} className="mt-1 rounded border border-danger/40 p-1.5">
