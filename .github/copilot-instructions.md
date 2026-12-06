@@ -237,8 +237,12 @@ follows the rule above like everything else.
 decided, on 2026-11-24, that green CI is review enough for a dependency bump, patch, minor and major
 alike. Cerebro's `dependabot-sweep` opens every Cerebro turn: it merges each green Dependabot PR with
 no review, and files each red one as a `bugfix` bead at P4, leaving the PR open for the bugfixer to
-fix its branch (`.claude/agents/orchestrator.md`, *Dependabot pull requests*). That sweep is the only
-thing that merges one, so no other session merges, reviews or requests Copilot on a Dependabot PR.
+fix its branch (`.claude/agents/orchestrator.md`, *Dependabot pull requests*). A green Dependabot PR
+is merged by that sweep alone. A red one filed as a bugfix bead belongs to that bead until it closes:
+the bugfixer fixes the PR's own branch, has its fix reviewed like any bead's, and hands the PR to
+`ship` — or merges it itself, under a subject naming the bead, where `ship` is not running — once its
+checks are green, as `fix-bug` (*A bead that names a Dependabot pull request*) says. Outside those
+two paths no session merges, reviews or requests Copilot on a Dependabot PR.
 `dependabot_merge` is unset in `.cerebro/project.conf`, which is this mode. Setting it to `review`
 would have every Dependabot PR reviewed before merging. A Dependabot PR still never merges red, and
 one whose checks have not finished waits.
