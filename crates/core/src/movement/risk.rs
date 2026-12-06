@@ -19,6 +19,7 @@ use crate::report::model::{Coordinate, ReportUnit};
 
 /// How worried to be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum RiskLevel {
     Low,
@@ -28,6 +29,7 @@ pub enum RiskLevel {
 
 /// What is standing in one hex, and what that means for the unit walking into it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct HexRisk {
     pub coordinate: Coordinate,
@@ -51,6 +53,7 @@ pub struct HexRisk {
 
 /// The risk a whole route runs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RouteRisk {
     pub level: RiskLevel,

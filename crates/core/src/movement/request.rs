@@ -20,6 +20,7 @@ use crate::cache::ReportCache;
 /// rather than a tagged union because the wire contract is consumed by TypeScript, where a plain
 /// optional reads more naturally than a discriminated one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RoutePlanResponse {
     /// The route, when one was found.

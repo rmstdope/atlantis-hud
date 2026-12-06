@@ -24,6 +24,7 @@ use crate::report::ParsedReport;
 
 /// One good worth carrying from one hex to another.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TradedGood {
     /// The item's tag, as both markets name it.
@@ -45,6 +46,7 @@ pub struct TradedGood {
 /// How long the journey takes, in months, for each way of travelling. `None` where the known map
 /// offers that mode no route at all - water for a walker, or a gap in what has been seen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TravelTurns {
     pub walk: Option<u32>,
@@ -54,6 +56,7 @@ pub struct TravelTurns {
 
 /// A pair of hexes worth trading between, and everything worth carrying either way.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TradeRoute {
     /// Where the journey starts: the hex whose outbound leg is worth at least as much as the

@@ -46,6 +46,7 @@ use crate::report::model::{Coordinate, ReportUnit};
 
 /// Why a route could not be planned.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum RouteProblem {
     /// Orders can only be written for your own units.
@@ -188,6 +189,7 @@ pub enum RouteProblem {
 
 /// One hex entered.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RouteStep {
     pub direction: Direction,
@@ -213,6 +215,7 @@ pub struct RouteStep {
 
 /// Where the unit stands when a month runs out.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MonthLeg {
     /// Counted from the coming month, which is one.
@@ -224,10 +227,14 @@ pub struct MonthLeg {
 
 /// A route the unit could take.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct RoutePlan {
     pub from: Coordinate,
     pub to: Coordinate,
+    /// Inlined for TypeScript: `MovementMode`'s own binding lives in `packages/ruleset`, which
+    /// core-client, a dependency-free composite project, cannot import.
+    #[cfg_attr(test, ts(type = "\"fly\" | \"ride\" | \"sail\" | \"walk\""))]
     pub mode: MovementMode,
     pub steps: Vec<RouteStep>,
     pub total_cost: u32,
@@ -243,6 +250,7 @@ pub struct RoutePlan {
 
 /// A fleet's crew falling short, when it is not the only thing wrong.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CrewShortfall {
     pub required: i64,

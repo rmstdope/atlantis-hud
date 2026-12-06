@@ -37,176 +37,18 @@ import type { ArmyRecord } from "./generated/ArmyRecord";
 import type { TraceMoveOrdersRequest } from "./generated/TraceMoveOrdersRequest";
 import type { ManifestEdit } from "./generated/ManifestEdit";
 import type { CoreQueries } from "./generated/CoreQueries";
+import type { Direction } from "./generated/Direction";
+import type { RouteStep } from "./generated/RouteStep";
+import type { MonthLeg } from "./generated/MonthLeg";
+import type { KnownMap } from "./generated/KnownMap";
+import type { RoutePlanResponse } from "./generated/RoutePlanResponse";
+import type { TradeRoute } from "./generated/TradeRoute";
 
 export type OpenedGame = {
   gameFilePath: string;
   databasePath: string;
   schemaVersion: number;
   manifest: GameManifest;
-};
-
-
-
-/** One of the six ways out of a hex, as the core names them. */
-export type Direction =
-  | "north"
-  | "northeast"
-  | "southeast"
-  | "south"
-  | "southwest"
-  | "northwest";
-
-/** One hex entered along a route. */
-export type RouteStep = {
-  direction: Direction;
-  to: Coordinate;
-  terrain: string;
-  cost: number;
-  /** Whether a road connected both sides and halved the cost. */
-  road: boolean;
-  /**
-   * Whether the terrain and the cost are guesses rather than anything a report stated.
-   *
-   * True for a step into unexplored country, which the core costs as the terrain of the hex behind
-   * it. Nothing about such a step is knowledge, and the interface has to say so.
-   */
-  estimated: boolean;
-  /** Whether this hex is water in this world. Always false for an estimated step. */
-  overWater: boolean;
-  /**
-   * The canal this step passed through, by its own name, or null for every other step. Set on the
-   * step that entered the canal region, which is where its `cost` carries the pass price.
-   */
-  canal: string | null;
-};
-
-/** Where the unit stands when a month runs out. */
-export type MonthLeg = { month: number; steps: number; endsAt: Coordinate };
-
-export type RoutePlan = {
-  from: Coordinate;
-  to: Coordinate;
-  mode: "fly" | "ride" | "sail" | "walk";
-  steps: RouteStep[];
-  totalCost: number;
-  months: MonthLeg[];
-  /** The order this route becomes, as core writes it - `SAIL …` for a fleet, `MOVE …` for everyone else. */
-  order: string;
-  /** Whether the sailing weight check could not be made - the route stands, unchecked. */
-  loadUnchecked: boolean;
-};
-
-/**
- * Why a route could not be planned.
- *
- * Always a named reason rather than a bare failure: "the sea is in the way at (8,52)" is something
- * a player can act on, where "no route" is not.
- */
-export type RouteProblem =
-  | { kind: "notYourUnit" }
-  | { kind: "overloaded" }
-  | { kind: "mobilityUnstated" }
-  | { kind: "alreadyThere" }
-  | { kind: "noKnownRoute" }
-  | { kind: "originUnknown" }
-  | { kind: "oceanNeedsShip"; coordinate: Coordinate; terrain: string }
-  | { kind: "destinationNeedsShip"; coordinate: Coordinate; terrain: string }
-  | {
-      kind: "swimLoadTooHeavy";
-      coordinate: Coordinate;
-      terrain: string;
-      capacity: number;
-      load: number;
-      destination: boolean;
-    }
-  | {
-      kind: "deepWaterNeedsSeaCreatures";
-      coordinate: Coordinate;
-      terrain: string;
-      borne: number;
-      load: number;
-      destination: boolean;
-    }
-  | { kind: "waterDepthUnknown"; coordinate: Coordinate; terrain: string }
-  | { kind: "swimCapacityUnstated"; coordinate: Coordinate; terrain: string }
-  | { kind: "flightWouldEndOverOcean"; coordinate: Coordinate; terrain: string }
-  | { kind: "crewCannotSail"; required: number; available: number }
-  | { kind: "notFleetOwner"; unit: string; fleet: string; owner: string }
-  | {
-      kind: "fleetOverloaded";
-      load: number;
-      capacity: number;
-      /** The crew shortfall as well, when there is one, so one sentence names both faults. */
-      crew: { required: number; available: number } | null;
-    }
-  | {
-      kind: "sailNeedsOcean";
-      from: Coordinate;
-      fromTerrain: string;
-      to: Coordinate;
-      toTerrain: string;
-    }
-  | { kind: "isthmusNeedsCanal"; coordinate: Coordinate; terrain: string }
-  | { kind: "fleetLandingInland"; coordinate: Coordinate; terrain: string }
-  | { kind: "fleetLandingCoastUnknown"; coordinate: Coordinate; terrain: string };
-
-export type RiskLevel = "low" | "medium" | "high";
-
-export type HexRisk = {
-  coordinate: Coordinate;
-  level: RiskLevel;
-  hostileStrength: number;
-  ownStrength: number;
-  foreignUnits: number;
-  monsters: number;
-  guards: number;
-  /** Whether the hex could be assessed at all. An unassessable hex is never reported as safe. */
-  unknown: boolean;
-  lastSeenTurn: number | null;
-  reason: string;
-};
-
-/** A route is as dangerous as its worst hex, never an average of them. */
-export type RouteRisk = { level: RiskLevel; worst: HexRisk | null; hexes: HexRisk[] };
-
-/** One good worth carrying from one hex to another. */
-export type TradedGood = {
-  /** The item's tag, as both markets name it. */
-  tag: string;
-  /** The seller's own spelling, which is what the region panel shows. */
-  name: string;
-  buyPrice: number;
-  sellPrice: number;
-  /** The smaller of what the seller has and what the buyer will take. */
-  quantity: number;
-  /** `sellPrice - buyPrice`, per unit. */
-  margin: number;
-  /** The turn each half was last seen in, so a rumour can say so. `null` only when the report
-   * carries no turn number at all. */
-  buySeenTurn: number | null;
-  sellSeenTurn: number | null;
-};
-
-/**
- * How long the journey takes, in months, for each way of travelling. `null` where the known map
- * offers that mode no route at all - water for a walker, or a gap in what has been seen.
- */
-export type TravelTurns = { walk: number | null; ride: number | null; fly: number | null };
-
-/** A pair of hexes worth trading between, and everything worth carrying either way. */
-export type TradeRoute = {
-  /** Where the journey starts: the hex whose outbound leg is worth at least as much as the
-   * other way (a tie keeps the lower-indexed hex, for a stable answer). */
-  from: Coordinate;
-  to: Coordinate;
-  /** Goods bought at `from` and sold at `to`. Never empty. */
-  outbound: TradedGood[];
-  /** Goods bought at `to` and sold at `from`. Empty unless the way back also pays, which is what
-   * makes this a circuit rather than a one-way trip. */
-  inbound: TradedGood[];
-  /** Silver earned running the whole thing once: every good on both legs, quantity times margin. */
-  worth: number;
-  turns: TravelTurns;
 };
 
 /**
@@ -243,67 +85,6 @@ export type MapExportRequest = {
   toX: number;
   toY: number;
   content: MapExportContent;
-};
-
-/**
- * How much can be trusted about a hex on the accumulated map - the same three words the core's
- * resolver uses.
- */
-export type HexKnowledge = "current" | "stale" | "named";
-
-/** One hex, resolved by the core: what is known about it, and since when. */
-export type KnownMapHex = {
-  coordinate: Coordinate;
-  terrain: string;
-  province: string;
-  knowledge: HexKnowledge;
-  lastSeenTurn: number | null;
-  /** `null` for a hex merely named by an exit, never visited. */
-  region: ReportRegion | null;
-  /** Units last seen here in a stale hex, absent from current occupancy. */
-  rememberedUnits: KnownUnitSighting[];
-  /** The settlement the hex's description names, if any. */
-  settlement: SettlementInfo | null;
-};
-
-/** A unit's last valid sighting in a stale hex. */
-export type KnownUnitSighting = {
-  unit: ReportUnit;
-  lastSeenTurn: number;
-};
-
-/** One level the known map has hexes on, with the word the level control shows for it. */
-export type MapLevel = {
-  z: number;
-  name: string;
-};
-
-/** One hex whose own Exits list proves a wall, and its terrain as the report writes it. */
-export type WallProof = {
-  coordinate: Coordinate;
-  terrain: string;
-};
-
-/** A side of a hex a report proves has no way through - the core's `movement::graph::Wall`. */
-export type MapWall = {
-  /** A proving hex, and the side the wall is on seen from it. */
-  from: Coordinate;
-  direction: Direction;
-  /** The hex across the side; possibly one no report describes. */
-  to: Coordinate;
-  /** `from` first, then `to` when its own Exits list proves the wall too. */
-  provenBy: WallProof[];
-};
-
-/** Everything the faction knows about the map, resolved once by the core. */
-export type KnownMap = {
-  /** Sorted by level, then row, then column. */
-  hexes: KnownMapHex[];
-  /** The distinct levels `hexes` holds, ascending by z, each named by the core. */
-  levels: MapLevel[];
-  currentTurn: number | null;
-  /** Every wall a report proves, once each, on every level. */
-  walls: MapWall[];
 };
 
 /**
@@ -422,18 +203,6 @@ export type TracedPassageExit = {
 /** The traced order, or nothing when the unit has no readable movement order to draw. */
 export type MoveOrderTraceResponse = {
   path: TracedPath | null;
-};
-
-/** Everything the planner has to say about one proposed move. */
-export type RoutePlanResponse = {
-  /** The route, when one was found. */
-  plan: RoutePlan | null;
-  /** Why there is none, when there is not. Exactly one of these two is present. */
-  problem: RouteProblem | null;
-  /** What stands along it. Present only alongside a route. */
-  risk: RouteRisk | null;
-  /** False while the ruleset has an open gap, which makes the cost a lower bound. */
-  fullyModelled: boolean;
 };
 
 /** One entry in the orders editor's completion popup, mirroring the core's `OrderCompletion`. */

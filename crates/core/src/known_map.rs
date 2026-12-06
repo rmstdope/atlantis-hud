@@ -46,6 +46,7 @@ use crate::report::ParsedReport;
 /// The same three words the screen has used since `hexMapModel.ts`'s `HexKnowledge` - owned here
 /// now, and ported to the screen's model by ah-u4e.3.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum HexKnowledge {
     /// Described by the current report, or by a stored sighting of this same turn.
@@ -59,6 +60,7 @@ pub enum HexKnowledge {
 
 /// One hex, resolved.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct KnownMapHex {
     pub coordinate: Coordinate,
@@ -83,6 +85,7 @@ pub struct KnownMapHex {
 
 /// A unit last seen in a stale hex, with the turn its sighting came from.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct KnownUnitSighting {
     pub unit: ReportUnit,
@@ -91,6 +94,7 @@ pub struct KnownUnitSighting {
 
 /// One level the known map has hexes on, with the word the level control shows for it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MapLevel {
     pub z: u32,
@@ -99,6 +103,7 @@ pub struct MapLevel {
 
 /// Everything the faction knows, resolved once.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct KnownMap {
     /// Sorted by z, then y, then x - the order the screen has always drawn in.
