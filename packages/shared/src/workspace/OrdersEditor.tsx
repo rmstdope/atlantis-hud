@@ -24,6 +24,7 @@ import {
   type CaretLookup
 } from "../orderCompletion";
 import { acceptCompletionWithEnter } from "../orderFinish";
+import { cursorOrdersEnd, selectOrdersEnd } from "../orderGoToEnd";
 import { toEditorDiagnostics } from "../orderLint";
 import { useWorkspaceStore } from "../workspaceStore";
 import { snippetCompletionSource, type OrderSnippet } from "../orderSnippets";
@@ -318,6 +319,10 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
             // `insertNewlineAndIndent`; the completion popup's own Enter binding sits at a higher
             // precedence still, so accepting a completion is unaffected.
             { key: "Enter", run: orderEnter },
+            // Go-to-end stops at the end of the last order, not on the empty line a saved block
+            // shows below it (ah-3vdep). Ahead of `editingKeymap`, whose stock bindings it replaces.
+            { key: "Mod-End", run: cursorOrdersEnd, shift: selectOrdersEnd },
+            { mac: "Cmd-ArrowDown", run: cursorOrdersEnd, shift: selectOrdersEnd },
             ...editingKeymap,
             ...historyKeymap,
             { key: "Mod-Shift-z", run: redo, preventDefault: true }
