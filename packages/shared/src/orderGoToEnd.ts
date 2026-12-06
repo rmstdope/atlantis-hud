@@ -8,8 +8,8 @@ import { withoutTrailingBlankLines } from "./ordersDocument";
  * `trailingNewlineChange`), so clicking below the last order lands on a fresh line. CodeMirror's
  * own go-to-end landed on that empty line too, and Enter then left a blank line between orders.
  * The navigator kept the newline and moved the keystroke (2026-12-06): go-to-end stops at the end
- * of the last order. Pressed again from there it goes on to the document's end, so the empty line
- * is never out of reach.
+ * of the last order. Pressed again from there (or from the empty line itself) it goes on to the
+ * document's end, so the empty line is never out of reach and the caret never moves backwards.
  */
 
 /** Where the last order ends: the offset before any trailing blank lines. */
@@ -20,7 +20,8 @@ export function ordersEnd(text: string): number {
 /** The go-to-end target for a caret at `head`. */
 function target(text: string, head: number): number {
   const end = ordersEnd(text);
-  return head === end ? text.length : end;
+  // At or past the last order's end it goes on to the document's end: go-to-end never moves back.
+  return head >= end ? text.length : end;
 }
 
 /** Moves the caret to the end of the last order (Mod-End, and Cmd-ArrowDown on macOS). */

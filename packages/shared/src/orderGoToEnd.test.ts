@@ -51,6 +51,13 @@ describe("cursorOrdersEnd (ah-3vdep)", () => {
   });
 });
 
+describe("cursorOrdersEnd from the trailing empty line (ah-3vdep review)", () => {
+  it("stays at the document's end rather than moving back up to the last order", () => {
+    expect(run(cursorOrdersEnd, "@work\n@tax\n\n", 11)).toEqual({ handled: true, anchor: 12, head: 12 });
+    expect(run(cursorOrdersEnd, "@work\n@tax\n", 11)).toEqual({ handled: true, anchor: 11, head: 11 });
+  });
+});
+
 describe("selectOrdersEnd (ah-3vdep)", () => {
   it("extends the selection to the end of the last order", () => {
     expect(run(selectOrdersEnd, "@work\n@tax\n", 2)).toEqual({ handled: true, anchor: 2, head: 10 });
