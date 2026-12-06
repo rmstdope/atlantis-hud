@@ -206,7 +206,7 @@ export function MagicTreeDialog({
       // both do. Without it `aria-modal="true"` is a claim the dialog does not keep: opening on F3
       // from the document body would leave focus in the background, and a keyboard user would tab
       // through the whole workspace to reach the tree's own controls.
-      close={{ testId: "magic-tree-close", label: "Close magic study tree", look: "compact", autoFocus: true }}
+      close={{ testId: "magic-tree-close", label: "Close magic study tree", look: "compact", focusOnOpen: true }}
       bar={
         <>
           <span className="text-brass">Magic study tree</span>
