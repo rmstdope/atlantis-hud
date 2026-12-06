@@ -242,7 +242,7 @@ is merged by that sweep alone. A red one filed as a bugfix bead belongs to that 
 the bugfixer fixes the PR's own branch, has its fix reviewed like any bead's, and hands the PR to
 `ship` — or merges it itself, under a subject naming the bead, where `ship` is not running — once its
 checks are green, as `fix-bug` (*A bead that names a Dependabot pull request*) says. Outside those
-two paths no session merges, reviews or requests Copilot on a Dependabot PR.
+two paths, and in this mode, no session merges, reviews or requests Copilot on a Dependabot PR.
 `dependabot_merge` is unset in `.cerebro/project.conf`, which is this mode. Setting it to `review`
 would have every Dependabot PR reviewed before merging. A Dependabot PR still never merges red, and
 one whose checks have not finished waits.
