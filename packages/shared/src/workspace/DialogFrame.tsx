@@ -51,8 +51,8 @@ export type DialogFrameProps = {
   bar: ReactNode;
   /**
    * `focusOnOpen` starts focus on the close button, so the keyboard is where `aria-modal` says it
-   * is. Given through `useFocusWhen` rather than `autoFocus`, which misses an element that mounts
-   * after a state change (ah-ohdaj).
+   * is. Given through `useFocusWhen` rather than React's focus-on-mount prop, which misses an
+   * element that mounts after a state change (ah-ohdaj).
    */
   close: { testId: string; label: string; look: DialogCloseLook; focusOnOpen?: boolean };
   /** The box, for a dialog that has to reach inside itself (Edit map sizes refocuses a field). */
