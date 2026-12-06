@@ -32,7 +32,6 @@ import {
   markFootprint
 } from "./paint";
 import { TERRAIN_KINDS } from "../terrain";
-import { CoordsTail } from "../hexCoords";
 
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
 
@@ -397,12 +396,6 @@ function MarkLayer({ views }: LayerProps) {
             </g>
 
             {/* Names and counts keep a constant size on screen, as everywhere on this map. */}
-            {view.settlement && (
-              <text className="mw-label mw-name" x={0} y={NAME_Y * SCALE} textAnchor="middle">
-                {view.settlement.name}
-                <CoordsTail coords={view.coords} />
-              </text>
-            )}
             {stands.map((stand) => (
               <text
                 key={stand.group}
@@ -430,5 +423,8 @@ export const miniatureWorld: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) => view.settlement ? { y: NAME_Y * SCALE, fontPx: 10 } : null,
+  name: (view) =>
+    view.settlement
+      ? { y: NAME_Y * SCALE, fontPx: 10, className: "mw-label mw-name" }
+      : null
 };

@@ -32,7 +32,7 @@ import {
   roofAnchors
 } from "./paint";
 import { terrainClassName } from "../terrain";
-import { CoordsTail, StepsDown, themeWritesName } from "../hexCoords";
+import { StepsDown, themeWritesName } from "../hexCoords";
 
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
 
@@ -342,12 +342,6 @@ function MarkLayer({ views }: LayerProps) {
                 {token.count}
               </text>
             ))}
-            {view.settlement && (
-              <text className="bt-label bt-name" x={0} y={NAME_Y * SCALE} textAnchor="middle">
-                {view.settlement.name}
-                <CoordsTail coords={view.coords} />
-              </text>
-            )}
           </g>
         );
       })}
@@ -363,5 +357,8 @@ export const beveledTile: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) => view.settlement ? { y: NAME_Y * SCALE, fontPx: 10 } : null,
+  name: (view) =>
+    view.settlement
+      ? { y: NAME_Y * SCALE, fontPx: 10, className: "bt-label bt-name" }
+      : null
 };

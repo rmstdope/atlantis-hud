@@ -23,6 +23,21 @@ import type { HexView } from "./hexView";
  */
 export type NameLine = { y: number; fontPx: number };
 
+/**
+ * How a theme letters a settlement's name (ah-37t4r). The map draws every theme's name in one shared
+ * layer from this, followed by the hex's coordinates where they are on, so anything that joins the
+ * name is one change rather than one per theme. `y` and `fontPx` are the `NameLine`; the rest is
+ * the look.
+ */
+export type SettlementName = NameLine & {
+  /** The theme's own classes for the name's `<text>`, e.g. "ct-label ct-name". */
+  className: string;
+  /** Horizontal offset in world units from the hex's centre; 0 when absent. */
+  x?: number;
+  /** Whether the name is written in capitals. */
+  upper?: boolean;
+};
+
 /** What every theme layer receives: the prepared hexes of one knowledge bucket, and nothing else. */
 export type LayerProps = { views: HexView[] };
 
@@ -59,17 +74,12 @@ export type MapTheme = {
    */
   markFootprint: (view: HexView) => MarkSpot[];
   /**
-   * Whether this theme writes the hex's settlement name, which is where the hex's coordinates go
-   * instead of its top edge (ah-ezyg). Optional: without one, a theme writes the name of every hex
-   * that has a settlement. Read through `themeWritesName`, never directly.
+   * How this theme letters the hex's settlement name, or null exactly where it writes none. The map
+   * draws the name from this (`SettlementNameLayer`), with the hex's coordinates after it (ah-ezyg),
+   * and the note pin drops beneath its line up close (ah-qf24). A theme never draws the name itself.
+   * Whether a hex is named is read through `themeWritesName`, its line through `themeNameLine`.
    */
-  writesName?: (view: HexView) => boolean;
-  /**
-   * Where this theme letters the hex's settlement name: null exactly where it writes none
-   * (`themeWritesName`). The note pin drops beneath this line up close, where the name carries the
-   * hex's coordinates (ah-qf24). Read off the same constants the name's `<text>` is drawn with.
-   */
-  nameLine: (view: HexView) => NameLine | null;
+  name: (view: HexView) => SettlementName | null;
   /**
    * What marks the selected hex, drawn about the hex's centre in world units, in place of the map's
    * own selection ring. Optional: without one the map draws its white ring. A theme that supplies

@@ -54,6 +54,7 @@ import {
   unitRow,
   type Bitmap,
 } from "./paint";
+import { SettlementNameLayer } from "../settlementNames";
 
 const ALL_ON: HexViewOptions = {
   showStaleness: true,
@@ -87,6 +88,16 @@ function render(
   return renderToStaticMarkup(
     <svg>
       <Layer views={views} />
+    </svg>,
+  );
+}
+
+/** The marks as the map draws them: the theme's, then the names the map letters over them. */
+function marksAndNames(views: HexView[]): string {
+  return renderToStaticMarkup(
+    <svg>
+      <eightBitQuest.MarkLayer views={views} />
+      <SettlementNameLayer views={views} name={eightBitQuest.name} />
     </svg>,
   );
 }
@@ -462,10 +473,7 @@ describe("settlements, as pixel castles by tier", () => {
   });
 
   it("draws each tier in the congested neighbourhood, and names it in capitals", () => {
-    const svg = render(
-      eightBitQuest.MarkLayer,
-      buildHexViews(CONGESTED_HEXES, ALL_ON),
-    );
+    const svg = marksAndNames(buildHexViews(CONGESTED_HEXES, ALL_ON));
 
     for (const tier of ["city", "town", "village"]) {
       expect(svg).toContain(`data-tier="${tier}"`);
@@ -475,10 +483,7 @@ describe("settlements, as pixel castles by tier", () => {
   });
 
   it("marks a settlement it knows only by name as of unknown size", () => {
-    const svg = render(
-      eightBitQuest.MarkLayer,
-      buildHexViews([NAMED_ONLY], ALL_ON),
-    );
+    const svg = marksAndNames(buildHexViews([NAMED_ONLY], ALL_ON));
 
     expect(svg).toContain('data-tier="unknown"');
     expect(svg).toContain(">FAR<");

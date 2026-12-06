@@ -19,6 +19,7 @@ import {
   TERRAIN_CODES,
   terrainCode
 } from "./paint";
+import { SettlementNameLayer } from "../settlementNames";
 
 const ALL_ON: HexViewOptions = {
   showStaleness: true,
@@ -46,6 +47,7 @@ function marks(list: HexView[]): string {
   return renderToStaticMarkup(
     <svg>
       <collective.MarkLayer views={list} />
+      <SettlementNameLayer views={list} name={collective.name} />
     </svg>
   );
 }

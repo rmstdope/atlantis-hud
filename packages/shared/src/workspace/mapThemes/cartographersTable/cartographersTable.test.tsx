@@ -16,6 +16,7 @@ import {
   workshopAnchors,
   ANCHORS
 } from "./paint";
+import { SettlementNameLayer } from "../settlementNames";
 
 const ALL_ON: HexViewOptions = {
   showStaleness: true,
@@ -53,6 +54,7 @@ function marks(views: HexView[]): string {
   return renderToStaticMarkup(
     <svg>
       <cartographersTable.MarkLayer views={views} />
+      <SettlementNameLayer views={views} name={cartographersTable.name} />
     </svg>
   );
 }

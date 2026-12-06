@@ -2,10 +2,10 @@
  * Hex coordinates printed on the map (ah-ezyg; agreed mockup `docs/ui/ah-ezyg-hex-coordinates.html`).
  *
  * Every known hex prints its `x,y` in small print just inside its top edge. Where a theme writes a
- * settlement's name, the coordinates join the name on its line instead (`Kerrin 33,25`): the theme
- * puts a `CoordsTail` inside its name, and tells this layer through `MapTheme.writesName` which hexes
- * it named, so at close zoom - the only zoom any theme writes names at - the top-edge label of a named
- * hex steps aside (`theme.css`, `.map-near .map-coords[data-named]`). At middle zoom the names are
+ * settlement's name, the coordinates join the name on its line instead (`Kerrin 33,25`): the shared
+ * name layer (`settlementNames.tsx`) puts a `CoordsTail` inside every name, and `themeWritesName`
+ * reads off the theme's `MapTheme.name` which hexes are named, so at close zoom - the only zoom any
+ * theme writes names at - the top-edge label of a named hex steps aside (`theme.css`, `.map-near .map-coords[data-named]`). At middle zoom the names are
  * gone and the top edge carries every hex, named ones included.
  *
  * Drawn once by MapCanvas in shared geometry, over the marks, like the blocked labels; the ink and
@@ -20,9 +20,9 @@ import { radii } from "./geometry";
 import type { HexView } from "./hexView";
 import type { MapTheme } from "./mapTheme";
 
-/** Whether a theme writes this hex's settlement name - its own say, or every settlement by default. */
-export function themeWritesName(theme: MapTheme): (view: HexView) => boolean {
-  return theme.writesName ?? ((view) => view.settlement !== null);
+/** Whether a theme writes this hex's settlement name: wherever its `name` declaration gives one. */
+export function themeWritesName(theme: Pick<MapTheme, "name">): (view: HexView) => boolean {
+  return (view) => view.settlement !== null && theme.name(view) !== null;
 }
 
 /** How far below the top edge the print hangs, as a fraction of the radius. */

@@ -31,7 +31,7 @@ import {
   BATTLE_ROOM
 } from "./paint";
 import { terrainClassName } from "../terrain";
-import { CoordsTail, StepsDown, themeWritesName } from "../hexCoords";
+import { StepsDown, themeWritesName } from "../hexCoords";
 
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
 
@@ -365,17 +365,6 @@ function MarkLayer({ views }: LayerProps) {
                 {counter.count}
               </text>
             ))}
-            {view.settlement && (
-              <text
-                className="hud-label hud-name"
-                x={0}
-                y={NAME_Y * SCALE}
-                textAnchor="middle"
-              >
-                {view.settlement.name.toUpperCase()}
-                <CoordsTail coords={view.coords} />
-              </text>
-            )}
           </g>
         );
       })}
@@ -391,5 +380,8 @@ export const tacticalHud: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) => view.settlement ? { y: NAME_Y * SCALE, fontPx: 8.5 } : null,
+  name: (view) =>
+    view.settlement
+      ? { y: NAME_Y * SCALE, fontPx: 8.5, className: "hud-label hud-name", upper: true }
+      : null
 };

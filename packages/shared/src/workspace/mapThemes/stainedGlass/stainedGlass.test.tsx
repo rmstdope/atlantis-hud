@@ -18,6 +18,7 @@ import {
   shardShapes,
   starburstPoints
 } from "./paint";
+import { SettlementNameLayer } from "../settlementNames";
 
 const ALL_ON: HexViewOptions = {
   showStaleness: true,
@@ -42,6 +43,7 @@ function marks(list: HexView[]): string {
   return renderToStaticMarkup(
     <svg>
       <stainedGlass.MarkLayer views={list} />
+      <SettlementNameLayer views={list} name={stainedGlass.name} />
     </svg>
   );
 }

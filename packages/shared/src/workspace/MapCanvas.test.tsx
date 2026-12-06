@@ -50,7 +50,7 @@ function probe(): MapTheme {
     RoadLayer: mark("roads"),
     MarkLayer: mark("marks"),
     markFootprint: () => [],
-    nameLine: () => null
+    name: () => null
   };
 }
 
@@ -611,7 +611,7 @@ describe("what the map hands a theme", () => {
       RoadLayer: () => null,
       MarkLayer: () => null,
       markFootprint: () => [],
-      nameLine: () => null
+      name: () => null
     };
 
     expect(() => draw(bare)).not.toThrow();
@@ -1303,13 +1303,14 @@ describe("the hex coordinates (ah-ezyg)", () => {
   function drawCoords(
     hexCoordinates: boolean | undefined,
     step?: number,
-    notes: HexNoteRecord[] = []
+    notes: HexNoteRecord[] = [],
+    theme: MapTheme = probe()
   ): string {
     const canvas = (
       <MapCanvas
         gameId={null}
         model={model}
-        theme={probe()}
+        theme={theme}
         level={1}
         selectedRegionId={null}
         selectionEpoch={0}
@@ -1343,7 +1344,15 @@ describe("the hex coordinates (ah-ezyg)", () => {
   });
 
   it("marks a hex whose settlement name the theme writes, so its name carries the coordinates up close", () => {
-    expect(drawCoords(true)).toMatch(/data-hex-coords="1:7,53"[^>]*data-named="true"/);
+    const naming: MapTheme = {
+      ...probe(),
+      name: (view) => (view.settlement ? { y: 12, fontPx: 10, className: "probe-name" } : null)
+    };
+    const svg = drawCoords(true, undefined, [], naming);
+    expect(svg).toMatch(/data-hex-coords="1:7,53"[^>]*data-named="true"/);
+    // The map letters the name itself, once, with the coordinates after it (ah-37t4r).
+    expect(svg).toMatch(/class="probe-name"[^>]*data-name="settlement">[^<]+<tspan[^>]*data-coords-tail[^>]*> 7,53</);
+    expect(drawCoords(true)).not.toMatch(/data-hex-coords="1:7,53"[^>]*data-named="true"/);
   });
 
   it("drops a note pin beneath the coordinates printed at its hex's top edge (ah-qf24)", () => {

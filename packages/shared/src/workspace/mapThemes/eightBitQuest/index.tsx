@@ -58,7 +58,7 @@ import {
   unitRow,
   type Bitmap,
 } from "./paint";
-import { CoordsTail, StepsDown, themeWritesName } from "../hexCoords";
+import { StepsDown, themeWritesName } from "../hexCoords";
 
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
 
@@ -351,17 +351,6 @@ function Marks({ view }: { view: HexView }) {
       </g>
 
       {/* Names and counts are drawn outside the scaled group, at a constant size on screen. */}
-      {view.settlement && (
-        <text
-          className="eb-label eb-name"
-          x={0}
-          y={NAME_Y * SCALE}
-          textAnchor="middle"
-        >
-          {view.settlement.name.toUpperCase()}
-          <CoordsTail coords={view.coords} />
-        </text>
-      )}
       {units.map((unit) => (
         <text
           key={unit.group}
@@ -426,6 +415,9 @@ export const eightBitQuest: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) => view.settlement ? { y: NAME_Y * SCALE, fontPx: 7 } : null,
+  name: (view) =>
+    view.settlement
+      ? { y: NAME_Y * SCALE, fontPx: 7, className: "eb-label eb-name", upper: true }
+      : null,
   SelectionMark,
 };

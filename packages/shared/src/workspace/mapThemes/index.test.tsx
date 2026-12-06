@@ -8,6 +8,7 @@ import { allBadges, buildHexViews, dampFog, type HexView } from "./hexView";
 import { aHexView } from "./hexViewFixture";
 import type { LayerProps, MapTheme } from "./mapTheme";
 import { COORDS_CLEARANCE_PX, COORDS_TOP_INSET, themeWritesName } from "./hexCoords";
+import { SettlementNameLayer, themeNameLine } from "./settlementNames";
 import {
   DEFAULT_MAP_THEME_ID,
   getMapTheme,
@@ -43,7 +44,7 @@ const dummy: MapTheme = {
   RoadLayer: () => <g data-dummy="roads" />,
   MarkLayer: () => <g data-dummy="marks" />,
   markFootprint: () => [],
-  nameLine: () => null
+  name: () => null
 };
 
 describe("the map theme registry", () => {
@@ -384,13 +385,21 @@ describe("the coordinates joining a settlement's name, in every theme (ah-ezyg)"
         <theme.MarkLayer views={[view]} />
       </svg>
     );
+  /** What the map draws for a hex: the theme's marks, then the shared name layer over them. */
+  const map = (theme: MapTheme, view: HexView) =>
+    renderToStaticMarkup(
+      <svg>
+        <theme.MarkLayer views={[view]} />
+        <SettlementNameLayer views={[view]} name={theme.name} />
+      </svg>
+    );
 
   it("follow the name on its line wherever the theme writes the name, and only there", () => {
     for (const theme of MAP_THEMES) {
       const writesName = themeWritesName(theme);
       for (const [what, overrides] of NAMED) {
         const view = named(overrides, "33,25");
-        const markup = marks(theme, view);
+        const markup = map(theme, view);
         const label = `${theme.id}: ${what}`;
         if (writesName(view)) {
           expect(markup, label).toMatch(/Kerrin<tspan[^>]*data-coords-tail[^>]*> 33,25<\/tspan>/i);
@@ -398,6 +407,16 @@ describe("the coordinates joining a settlement's name, in every theme (ah-ezyg)"
           expect(markup, label).not.toContain("data-coords-tail");
           expect(markup.toLowerCase(), label).not.toContain("kerrin");
         }
+      }
+    }
+  });
+
+  it("are never placed by a theme itself: no theme's marks write the name (ah-37t4r)", () => {
+    for (const theme of MAP_THEMES) {
+      for (const [what, overrides] of NAMED) {
+        const markup = marks(theme, named(overrides, "33,25")).toLowerCase();
+        expect(markup, `${theme.id}: ${what}`).not.toContain("kerrin");
+        expect(markup, `${theme.id}: ${what}`).not.toContain("data-coords-tail");
       }
     }
   });
@@ -411,7 +430,7 @@ describe("the coordinates joining a settlement's name, in every theme (ah-ezyg)"
   it("add nothing to any name while the switch is off", () => {
     for (const theme of MAP_THEMES) {
       for (const [what, overrides] of NAMED) {
-        expect(marks(theme, named(overrides, null)), `${theme.id}: ${what}`).not.toContain(
+        expect(map(theme, named(overrides, null)), `${theme.id}: ${what}`).not.toContain(
           "data-coords-tail"
         );
       }
@@ -420,7 +439,7 @@ describe("the coordinates joining a settlement's name, in every theme (ah-ezyg)"
 
   it("never print coordinates on a hex the theme names nothing in", () => {
     for (const theme of MAP_THEMES) {
-      expect(marks(theme, aHexView({ coords: "33,25" })), theme.id).not.toContain("33,25");
+      expect(map(theme, aHexView({ coords: "33,25" })), theme.id).not.toContain("33,25");
     }
   });
 });
@@ -556,7 +575,7 @@ describe("where each look letters a settlement's name, for the note pin to clear
   it("is given exactly where the look writes the name", () => {
     for (const theme of MAP_THEMES) {
       for (const view of [named, city, unnamed]) {
-        expect(theme.nameLine(view) !== null, theme.id).toBe(themeWritesName(theme)(view));
+        expect(themeNameLine(theme)(view) !== null, theme.id).toBe(themeWritesName(theme)(view));
       }
     }
   });
@@ -565,11 +584,11 @@ describe("where each look letters a settlement's name, for the note pin to clear
     for (const theme of MAP_THEMES) {
       const css = readFileSync(new URL(`./${camel(theme.id)}/theme.css`, import.meta.url), "utf8");
       for (const view of [named, city]) {
-        const line = theme.nameLine(view);
+        const line = themeNameLine(theme)(view);
         if (line === null) continue;
         const markup = renderToStaticMarkup(
           <svg>
-            <theme.MarkLayer views={[view]} />
+            <SettlementNameLayer views={[view]} name={theme.name} />
           </svg>
         );
         const text = /<text([^>]*)>Kerrin<tspan/i.exec(markup)?.[1] ?? "";
