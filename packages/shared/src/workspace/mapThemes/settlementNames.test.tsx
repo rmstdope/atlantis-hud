@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { aHexView } from "./hexViewFixture";
 import type { SettlementName } from "./mapTheme";
+import { themeWritesName } from "./hexCoords";
 import { SettlementNameLayer, themeNameLine } from "./settlementNames";
 import type { HexView } from "./hexView";
 
@@ -65,5 +66,12 @@ describe("the name line a theme's declaration gives the note pin", () => {
     const theme = { name: bySettlement({ ...SPEC, x: 3, upper: true }) };
     expect(themeNameLine(theme)(NAMED)).toEqual({ y: 14, fontPx: 10 });
     expect(themeNameLine(theme)(PLAIN)).toBeNull();
+  });
+
+  it("is null on a hex without a settlement even where the theme would name every hex", () => {
+    const greedy = { name: () => SPEC };
+    expect(themeNameLine(greedy)(PLAIN)).toBeNull();
+    expect(themeWritesName(greedy)(PLAIN)).toBe(false);
+    expect(draw([PLAIN], greedy.name)).toBe("<svg></svg>");
   });
 });

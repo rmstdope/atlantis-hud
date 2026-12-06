@@ -1352,6 +1352,12 @@ describe("the hex coordinates (ah-ezyg)", () => {
     expect(svg).toMatch(/data-hex-coords="1:7,53"[^>]*data-named="true"/);
     // The map letters the name itself, once, with the coordinates after it (ah-37t4r).
     expect(svg).toMatch(/class="probe-name"[^>]*data-name="settlement">[^<]+<tspan[^>]*data-coords-tail[^>]*> 7,53</);
+    // Exactly once per named hex: no second copy from the theme or anywhere else.
+    const names = model.hexes.flatMap((hex) => (hex.settlementName ? [hex.settlementName] : []));
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(svg.split(`data-name="settlement">${name}<`).length - 1, name).toBe(1);
+    }
     expect(drawCoords(true)).not.toMatch(/data-hex-coords="1:7,53"[^>]*data-named="true"/);
   });
 

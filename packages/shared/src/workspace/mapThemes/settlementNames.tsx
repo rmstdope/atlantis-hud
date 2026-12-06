@@ -7,7 +7,7 @@
  * a name later is added here, once, rather than in every theme's index.tsx.
  */
 
-import { CoordsTail } from "./hexCoords";
+import { CoordsTail, themeName } from "./hexCoords";
 import type { HexView } from "./hexView";
 import type { MapTheme, NameLine, SettlementName } from "./mapTheme";
 
@@ -19,8 +19,9 @@ export function SettlementNameLayer({
   views: HexView[];
   name: (view: HexView) => SettlementName | null;
 }) {
+  const nameOf = themeName({ name });
   const named = views.flatMap((view) => {
-    const spec = view.settlement ? name(view) : null;
+    const spec = nameOf(view);
     return spec && view.settlement ? [{ view, spec, text: view.settlement.name }] : [];
   });
   if (named.length === 0) return null;
@@ -49,8 +50,9 @@ export function SettlementNameLayer({
  * same declaration the name is drawn from, so the two cannot drift. Null exactly where none is written.
  */
 export function themeNameLine(theme: Pick<MapTheme, "name">): (view: HexView) => NameLine | null {
+  const nameOf = themeName(theme);
   return (view) => {
-    const spec = theme.name(view);
+    const spec = nameOf(view);
     return spec === null ? null : { y: spec.y, fontPx: spec.fontPx };
   };
 }

@@ -178,7 +178,7 @@ setting closes that loop into an import cycle.
 ## Adding an overlay
 
 Something every theme should show - a print, a badge, a layer over the hexes - is **one change in
-the map, never one per theme** (ah-37t4r; ah-ezyg, ah-qf24 and ah-sdw5 each paid an edit per theme
+the map, never one per theme** (ah-37t4r; the hex coordinates of ah-ezyg paid an edit per theme
 before it). The map already draws its shared layers this way: the hex coordinates (`hexCoords.tsx`),
 the settlement names (`settlementNames.tsx`), the blocked rings and labels (`blockedLayer.tsx`), the
 biome symbols (`BiomeSymbolLayer.tsx`) and the roads (`MilestoneRoadLayer.tsx`).
@@ -341,6 +341,10 @@ const views = buildHexViews(CONGESTED_HEXES, { showStaleness: true, showTextures
 const svg = renderToStaticMarkup(<svg><yourTheme.MarkLayer views={views} /></svg>);
 expect(svg).toContain('data-chip="ship"');
 ```
+
+A theme's settlement name is not in its `MarkLayer` - the map draws it - so a test of the name
+renders the shared layer after the marks, as the map does:
+`<SettlementNameLayer views={views} name={yourTheme.name} />` (`mapThemes/settlementNames.tsx`).
 
 `mapThemes/congestedFixture.ts` is the deliberately overloaded seven-hex neighbourhood the design
 proposals were drawn over — a city with a battle, a guard, three unit groups, works, a ship and two

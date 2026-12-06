@@ -18,11 +18,21 @@ import type { CSSProperties, ReactNode } from "react";
 import { ROW_PITCH, type ZoomBand } from "../mapViewport";
 import { radii } from "./geometry";
 import type { HexView } from "./hexView";
-import type { MapTheme } from "./mapTheme";
+import type { MapTheme, SettlementName } from "./mapTheme";
 
-/** Whether a theme writes this hex's settlement name: wherever its `name` declaration gives one. */
+/**
+ * How a theme letters this hex's settlement name: its `name` declaration, and never on a hex with no
+ * settlement. The one reading of `MapTheme.name` - the name layer, `themeWritesName` and
+ * `themeNameLine` all go through it, so what is drawn and what is declared cannot drift (ah-37t4r).
+ */
+export function themeName(theme: Pick<MapTheme, "name">): (view: HexView) => SettlementName | null {
+  return (view) => (view.settlement === null ? null : theme.name(view));
+}
+
+/** Whether a theme writes this hex's settlement name: wherever `themeName` gives one. */
 export function themeWritesName(theme: Pick<MapTheme, "name">): (view: HexView) => boolean {
-  return (view) => view.settlement !== null && theme.name(view) !== null;
+  const name = themeName(theme);
+  return (view) => name(view) !== null;
 }
 
 /** How far below the top edge the print hangs, as a fraction of the radius. */

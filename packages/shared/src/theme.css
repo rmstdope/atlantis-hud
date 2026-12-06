@@ -504,7 +504,8 @@
 /*
  * Hex coordinates (ah-ezyg): small plain print just inside each known hex's top edge, and the same
  * print after a settlement's name where a theme writes one (`.map-coords-tail`, a <tspan> inside the
- * theme's own name, so every property the name's lettering sets is set back here). Screen-constant
+ * name the shared layer letters in the theme's classes, so every property the name's lettering sets
+ * is set back here). Screen-constant
  * through `--map-scale`, like every other label on the map, and haloed in each look's own mark
  * ground. Never far out. Up close, the only zoom any theme writes names at, a named hex's top-edge
  * label gives way to the name that carries its coordinates; at middle zoom it is the only one.
