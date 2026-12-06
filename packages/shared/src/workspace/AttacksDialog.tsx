@@ -66,7 +66,7 @@ export function AttacksDialog({
       testId="attacks-dialog"
       boxClassName="grid h-[85vh] w-[80rem] max-w-[94vw] grid-rows-[auto_1fr] rounded border border-edge bg-panel-raised text-pane whitespace-normal shadow-lg"
       barClassName="items-center gap-2 border-b border-edge px-2 py-1.5"
-      close={{ testId: "attacks-close", label: "close attacks", look: "plain", autoFocus: true }}
+      close={{ testId: "attacks-close", label: "close attacks", look: "plain", focusOnOpen: true }}
       bar={
         <>
           <span className="text-ink-soft">{attacksBarText(attacks.length)}</span>

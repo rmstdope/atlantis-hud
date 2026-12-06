@@ -1,3 +1,4 @@
+import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -125,14 +126,19 @@ describe("the dialog frame", () => {
     expect(markup).toContain(button);
   });
 
-  it("can take focus on its close button as it opens", () => {
+  it("hands its close button to the frame's ref and leaves focus to the frame, never to autoFocus", () => {
+    // `autoFocus` misses an element that mounts after a state change (ah-ohdaj), so the frame
+    // focuses the button through `useFocusWhen` on the ref instead.
+    const closeRef = createRef<HTMLButtonElement>();
     const close = findByTestId(
       <DialogFrameView
-        {...base({ close: { testId: "example-close", label: "close example", look: "plain", autoFocus: true } })}
+        {...base({ close: { testId: "example-close", label: "close example", look: "plain", focusOnOpen: true } })}
+        closeRef={closeRef}
       />,
       "example-close"
     );
-    expect(close.props.autoFocus).toBe(true);
+    expect(close.props.ref).toBe(closeRef);
+    expect(close.props.autoFocus).toBeUndefined();
   });
 
   it("hangs from the top on its layer when placed there", () => {

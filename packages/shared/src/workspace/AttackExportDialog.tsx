@@ -36,7 +36,7 @@ export function AttackExportDialog({
       testId="attack-export-panel"
       boxClassName="flex w-[30rem] max-w-[calc(100vw-2rem)] flex-col gap-2 rounded border border-edge bg-panel-raised p-3 text-pane whitespace-normal shadow-lg"
       barClassName="items-center justify-between"
-      close={{ testId: "attack-export-close", label: "close export", look: "framed", autoFocus: true }}
+      close={{ testId: "attack-export-close", label: "close export", look: "framed", focusOnOpen: true }}
       bar={<h2 className="text-ink">Export to battle simulator</h2>}
     >
       <p className="-mt-1 text-ink-dim">{BOTH_SIMULATORS_TEXT}</p>

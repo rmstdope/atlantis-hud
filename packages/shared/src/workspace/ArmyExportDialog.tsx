@@ -104,7 +104,7 @@ export function ArmyExportDialog({
       testId="army-export-panel"
       boxClassName="flex w-[30rem] flex-col gap-2 rounded border border-edge bg-panel-raised p-3 text-pane whitespace-normal shadow-lg"
       barClassName="items-center justify-between"
-      close={{ testId: "army-export-close", label: "close export", look: "framed", autoFocus: true }}
+      close={{ testId: "army-export-close", label: "close export", look: "framed", focusOnOpen: true }}
       bar={<h2 className="text-ink">Export to battle simulator</h2>}
     >
       <p data-testid="army-export-both" className="-mt-1 text-ink-dim">

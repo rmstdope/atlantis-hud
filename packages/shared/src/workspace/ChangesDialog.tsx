@@ -49,7 +49,7 @@ export function ChangesDialog({
       testId="changes-dialog"
       boxClassName="grid h-[75vh] w-[48rem] max-w-[94vw] grid-rows-[auto_auto_1fr] rounded border border-edge bg-panel-raised text-pane whitespace-normal shadow-lg"
       barClassName="items-center gap-2 border-b border-edge px-2 py-1.5"
-      close={{ testId: "changes-close", label: "close changes", look: "plain", autoFocus: true }}
+      close={{ testId: "changes-close", label: "close changes", look: "plain", focusOnOpen: true }}
       bar={
         <>
           <span className="text-ink-soft">{pairLabel}</span>
