@@ -25,6 +25,7 @@ import {
 } from "../orderCompletion";
 import { acceptCompletionWithEnter } from "../orderFinish";
 import { toEditorDiagnostics } from "../orderLint";
+import { initialTidyState, tidyStep } from "../orderTidy";
 import { useWorkspaceStore } from "../workspaceStore";
 import { snippetCompletionSource, type OrderSnippet } from "../orderSnippets";
 import type { FormBlockTag } from "../formBlockTags";
@@ -533,33 +534,25 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
     }
   }, [externalRevision, unitId]);
 
-  // The tidy, run when the player switches the setting on with a unit already open (ah-1znc) - and
-  // only then. Opening a unit is looking, not editing: a tidy on open rewrote a template the player
-  // had not touched (`@study obse` became `@STUDY OBSE`) and reported "unsaved changes" they never
-  // made, which the navigator ruled out (ah-bdx8b). What the player types or pastes is still shouted
-  // as it lands.
-  //
-  // `tidyOwed` is a switch-on not yet answered. It waits for the vocabulary, which arrives from the
-  // core asynchronously: a switch made before it lands is answered when it does, rather than spent
-  // on an empty set (ah-1znc). Another unit opening settles it, so a selection never tidies.
-  const tidyOwed = useRef(false);
-  const ocdWasOn = useRef(orderOcd);
+  // The tidy: whether one is owed now is `tidyStep`'s rule (orderTidy.ts, unit tested there) -
+  // on switch-on, waiting for the vocabulary, and never on selecting a unit (ah-1znc, ah-bdx8b).
+  // These effects only feed it and apply its answer.
+  const tidy = useRef(initialTidyState(orderOcd));
   useEffect(() => {
-    tidyOwed.current = false;
+    tidy.current = tidyStep(tidy.current, { kind: "unit-opened" }).state;
   }, [unitId]);
   useEffect(() => {
-    if (orderOcd && !ocdWasOn.current) {
-      tidyOwed.current = true;
-    }
-    ocdWasOn.current = orderOcd;
-    if (!orderOcd) {
-      tidyOwed.current = false;
-    }
     const editor = view.current;
-    if (!editor || !tidyOwed.current || vocabulary.size === 0) {
+    const step = tidyStep(tidy.current, {
+      kind: "inputs",
+      orderOcd,
+      vocabularyReady: vocabulary.size > 0,
+      editorReady: editor !== null
+    });
+    tidy.current = step.state;
+    if (!editor || !step.tidyNow) {
       return;
     }
-    tidyOwed.current = false;
     // The word the caret is inside is left as typed: while typing, this setting only shouts a word
     // as the space ends it, and a late tidy must not break that promise. Unfocused there is no
     // caret to protect - and selecting a unit row does not focus the editor, so that is the common
