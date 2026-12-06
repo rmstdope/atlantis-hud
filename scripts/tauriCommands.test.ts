@@ -282,17 +282,16 @@ describe("wasmModuleMembers", () => {
   it("counts a member whose parameters span lines", () => {
     const webCoreAdapterTs = `
       export type CoreWasmModule = {
-        plan_route_state(
-          rulesetJson: string,
-          rawReport: string,
-          rememberedJson: string,
-          unitId: string,
-          destination: string
-        ): RoutePlanResponse;
+        completions_at_caret_state(
+          linePrefix: string,
+          rulesetJson: string | null,
+          rawReport: string | null,
+          unitId: string | null
+        ): CaretCompletions;
 };
     `;
 
-    expect(wasmModuleMembers(webCoreAdapterTs)).toEqual({ plan_route_state: 5 });
+    expect(wasmModuleMembers(webCoreAdapterTs)).toEqual({ completions_at_caret_state: 4 });
   });
 });
 
@@ -419,13 +418,18 @@ describe("the live Tauri command lockstep", () => {
     // full, which catches an inverted or partial rule by name rather than by count.
     const allParameters = Object.values(parameters).flat();
     // Re-pinned when eleven stateless queries moved behind the one `query` command (ah-w83n): 98
-    // required and 10 optional at the time.
+    // required and 10 optional at the time. Re-pinned again when plan_route, known_map and
+    // trade_routes followed them (ah-9j8ss): 94 required and 9 optional.
     expect(allParameters.filter((parameter) => parameter.required).length).toBeGreaterThan(90);
-    expect(allParameters.filter((parameter) => !parameter.required).length).toBeGreaterThanOrEqual(10);
-    expect(parameters["known_map"], "known_map is declared").toEqual([
+    expect(allParameters.filter((parameter) => !parameter.required).length).toBeGreaterThanOrEqual(9);
+    expect(parameters["merge_report"], "merge_report is declared").toEqual([
+      { name: "database_path", required: true },
+      { name: "game_id", required: true },
+      { name: "viewer_faction_id", required: true },
+      { name: "viewer_turn_number", required: true },
       { name: "raw_report", required: true },
       { name: "ruleset_json", required: false },
-      { name: "remembered_json", required: true }
+      { name: "merged_at", required: true }
     ]);
     // The order checks cross as one request object each (ah-t8c4): adding an input is a field on
     // the Rust struct, not a new argument in every file between the core and the screen. Of the

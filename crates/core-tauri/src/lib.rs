@@ -892,69 +892,6 @@ pub mod commands {
             .map_err(|error| error.to_string())
     }
 
-    /// Plans a route for one unit against a ruleset the caller supplies.
-    ///
-    /// A thin delegation: the work lives in the core so the wasm adapter can call exactly the same
-    /// function without depending on this crate, which pulls in native SQLite.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error only when the ruleset itself cannot be used, or the destination is not a hex
-    /// identifier. A route that cannot be planned is a successful answer carrying a reason.
-    #[cfg_attr(
-        feature = "tauri",
-        tauri::command(rename_all = "snake_case", rename = "plan_route")
-    )]
-    pub fn command_plan_route(
-        ruleset_json: &str,
-        raw_report: &str,
-        remembered_json: &str,
-        unit_id: &str,
-        destination: &str,
-        map_json: &str,
-        carrying_json: &str,
-    ) -> Result<atlantis_hud_core::movement::request::RoutePlanResponse, String> {
-        atlantis_hud_core::cache::with_global(|cache| {
-            atlantis_hud_core::movement::request::plan_on_map(
-                cache,
-                ruleset_json,
-                raw_report,
-                remembered_json,
-                unit_id,
-                destination,
-                map_json,
-                carrying_json,
-            )
-        })
-    }
-
-    /// Resolves everything the faction knows about the map, once, for a caller on either shell.
-    ///
-    /// The desktop twin of the wasm binding, delegating to the same core entry so the two shells
-    /// cannot drift about who is in a hex.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the remembered regions cannot be read.
-    #[cfg_attr(
-        feature = "tauri",
-        tauri::command(rename_all = "snake_case", rename = "known_map")
-    )]
-    pub fn command_known_map(
-        raw_report: &str,
-        ruleset_json: Option<&str>,
-        remembered_json: &str,
-    ) -> Result<atlantis_hud_core::known_map::KnownMap, String> {
-        atlantis_hud_core::cache::with_global(|cache| {
-            atlantis_hud_core::known_map::known_map_json(
-                cache,
-                raw_report,
-                ruleset_json,
-                remembered_json,
-            )
-        })
-    }
-
     /// Traces the MOVE or ADVANCE order in a unit's written orders across the remembered map.
     ///
     /// The desktop twin of the wasm binding, delegating to the same core entry so the two shells
@@ -975,49 +912,18 @@ pub mod commands {
             atlantis_hud_core::movement::request::trace_orders_on_map(cache, &request)
         })
     }
-
-    /// Every trade worth making in the map the faction has seen.
-    ///
-    /// The desktop twin of the wasm binding, delegating to the same core entry so the two shells
-    /// cannot drift into pricing trades differently.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error only when the ruleset cannot be used or the remembered regions cannot be
-    /// read. A report with nothing to trade is a successful answer carrying an empty list.
-    #[cfg_attr(
-        feature = "tauri",
-        tauri::command(rename_all = "snake_case", rename = "trade_routes")
-    )]
-    pub fn command_trade_routes(
-        ruleset_json: &str,
-        raw_report: &str,
-        remembered_json: &str,
-        map_json: &str,
-    ) -> Result<Vec<atlantis_hud_core::trade::TradeRoute>, String> {
-        atlantis_hud_core::cache::with_global(|cache| {
-            atlantis_hud_core::trade::trade_routes_on_map(
-                cache,
-                ruleset_json,
-                raw_report,
-                remembered_json,
-                map_json,
-            )
-        })
-    }
 }
 
 pub use commands::{
     command_commit_report_import, command_completions_at_caret, command_delete_army,
-    command_delete_hex_note, command_known_map, command_list_allied_mages, command_list_armies,
+    command_delete_hex_note, command_list_allied_mages, command_list_armies,
     command_list_hex_notes, command_list_imported_turns, command_list_study_plans,
     command_load_imported_turn, command_load_latest_imported_turn,
     command_load_merged_report_history, command_load_merged_reports, command_load_order_draft,
     command_load_region_sightings, command_merge_report, command_order_argument_completions,
-    command_parse_report, command_parse_report_full, command_plan_route,
-    command_preview_report_import, command_query, command_save_allied_mages, command_save_army,
-    command_save_hex_note, command_save_order_draft, command_save_study_plans,
-    command_trace_move_orders, command_trade_routes,
+    command_parse_report, command_parse_report_full, command_preview_report_import, command_query,
+    command_save_allied_mages, command_save_army, command_save_hex_note, command_save_order_draft,
+    command_save_study_plans, command_trace_move_orders,
 };
 
 /// Creates a game under the application's games directory and applies migrations.
@@ -1297,68 +1203,6 @@ mod trace_move_orders_command_tests {
         )
         .expect("the ruleset loads");
         assert_eq!(answer.path, None);
-    }
-}
-
-#[cfg(test)]
-mod plan_route_command_tests {
-    use super::*;
-
-    const RULESET: &str = atlantis_hud_fixtures::RULESET_JSON;
-
-    fn corridor(terrain: &str, x: i32, y: i32, exits: &str) -> String {
-        format!("{terrain} ({x},{y}) in Nowhere, 10 peasants (orcs), $5.\n\nExits:\n{exits}\n")
-    }
-
-    /// The command the interface actually calls must plan over the memory it is handed.
-    ///
-    /// This delegated with a hardcoded empty memory for a while, so importing a second turn grew
-    /// the drawn map and left the planner's graph untouched - every route stayed one step long
-    /// however many turns had been imported. The core function was correct throughout; nothing
-    /// ever called it with anything.
-    #[test]
-    fn plans_over_the_memory_it_is_handed() {
-        let current = format!(
-            "Foo (1) Report\n\n{}\n* Walker (900), Foo (1), leader [LEAD]. Weight: 10. Capacity: 0/0/15/0.\n",
-            corridor("plain", 1, 1, "  Southeast : plain (2,2) in Nowhere.")
-        );
-        let far_side = atlantis_hud_core::report::parse_report_full(&format!(
-            "Foo (1) Report\n\n{}",
-            corridor(
-                "plain",
-                2,
-                2,
-                "  Northwest : plain (1,1) in Nowhere.\n  Southeast : plain (3,3) in Nowhere."
-            )
-        ));
-        let remembered = format!(
-            "[{{\"region\":{},\"lastSeenTurn\":40}}]",
-            serde_json::to_string(&far_side.regions[0]).expect("serializes")
-        );
-
-        let alone = command_plan_route(RULESET, &current, "[]", "900", "1:3,3", "", "")
-            .expect("the ruleset loads");
-        assert!(
-            alone
-                .plan
-                .expect("the fog is crossed by estimate")
-                .steps
-                .iter()
-                .any(|step| step.estimated),
-            "one report cannot describe that far, so part of the route is invented"
-        );
-
-        let together = command_plan_route(RULESET, &current, &remembered, "900", "1:3,3", "", "")
-            .expect("the ruleset loads");
-        assert_eq!(
-            together
-                .plan
-                .expect("a route across remembered ground")
-                .steps
-                .len(),
-            2,
-            "the memory handed in has to reach the search"
-        );
     }
 }
 

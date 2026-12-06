@@ -33,6 +33,7 @@ pub fn may_leave_land(entered: Direction, leaving: Direction) -> bool {
 ///
 /// Ordered as a report writes them, which is also clockwise from north.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum Direction {
     North,
@@ -373,6 +374,11 @@ pub struct MapKnowledge {
 
 /// A side of a hex that a report proves has no way through.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, rename = "MapWall", export_to = "MapWall.ts")
+)]
 #[serde(rename_all = "camelCase")]
 pub struct Wall {
     /// A hex whose own Exits list proves the wall, and the side it is on, seen from that hex.
@@ -387,6 +393,7 @@ pub struct Wall {
 
 /// One hex whose Exits list proves a wall, with what the pointing note names it by.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct WallProof {
     pub coordinate: Coordinate,
