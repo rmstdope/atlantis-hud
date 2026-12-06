@@ -77,4 +77,4 @@
 export:
     auto: false
 sync:
-    remote: "git+https://github.com/rmstdope/atlantis-hud.git"
+    remote: "git+https://rmstdope@github.com/rmstdope/atlantis-hud.git"
