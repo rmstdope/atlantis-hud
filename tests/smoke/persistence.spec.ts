@@ -296,6 +296,32 @@ test("a saved draft gains its missing trailing newline without moving the cursor
   expect(caret).toEqual({ offset: 3, collapsed: true, line: "@work" });
 });
 
+test("going to the end of a saved draft lands after the last order, not on the line below", async ({
+  page
+}) => {
+  // ah-3vdep: the saved draft shows a trailing newline on purpose (the test above), and go-to-end
+  // used to land on that empty line, so Enter and an order left a blank line between orders. The
+  // navigator kept the newline and moved the keystroke: Mod+End here, Cmd+Down on macOS too.
+  await clearGames(page);
+  await createGame(page, "Go to end game");
+  await openReport(page);
+  await openOrders(page, OWN_UNIT);
+
+  const editor = ordersInput(page);
+  await fillOrders(page, "@work\n@study combat");
+  await saveNow(page);
+  await expectOrders(page, /@study combat\n$/u);
+
+  await editor.click();
+  await editor.press("ControlOrMeta+a");
+  await editor.press("ArrowLeft");
+  await editor.press("ControlOrMeta+End");
+  await editor.press("Enter");
+  await page.keyboard.type("@tax");
+
+  await expectOrders(page, /^@work\n@study combat\n@tax\n?$/u);
+});
+
 /**
  * The late restore must not clobber what the player has since typed.
  *
