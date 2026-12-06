@@ -46,7 +46,7 @@ import {
   WASH_VARIANTS,
   workshopRoofs,
 } from "./paint";
-import { CoordsTail, StepsDown, themeWritesName } from "../hexCoords";
+import { StepsDown, themeWritesName } from "../hexCoords";
 
 /** Everything in this theme is drawn at the mockup's radius and shrunk to the map's. */
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
@@ -564,22 +564,6 @@ function MarkLayer({ views }: LayerProps) {
                 ),
               )}
             </g>
-
-            {/*
-              The name sits outside the scaled group: drawn at a constant size on screen, in the
-              chronicle's italic, under the castle's gate.
-            */}
-            {view.settlement && (
-              <text
-                className="ch-label ch-name"
-                x={0}
-                y={(ANCHORS.settlement.y + NAME_DROP) * SCALE}
-                textAnchor="middle"
-              >
-                {view.settlement.name}
-                <CoordsTail coords={view.coords} />
-              </text>
-            )}
           </g>
         );
       })}
@@ -886,6 +870,9 @@ export const chronicle: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) =>
-    view.settlement ? { y: (ANCHORS.settlement.y + NAME_DROP) * SCALE, fontPx: 12 } : null,
+  // Drawn by the map at a constant size on screen, in the chronicle's italic, under the castle's gate.
+  name: (view) =>
+    view.settlement
+      ? { y: (ANCHORS.settlement.y + NAME_DROP) * SCALE, fontPx: 12, className: "ch-label ch-name" }
+      : null
 };

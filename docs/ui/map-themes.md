@@ -141,12 +141,14 @@ type MapTheme = {
   RoadLayer: ComponentType<LayerProps>;  // usually `roadLayer(style)`
   MarkLayer: ComponentType<LayerProps>;
   markFootprint: (view: HexView) => MarkSpot[];  // where MarkLayer draws, for the biome symbols
+  name: (view: HexView) => SettlementName | null; // how the theme letters a settlement's name
   SelectionMark?: ComponentType;    // optional: replaces the map's selection ring
   Overlay?: ComponentType;          // optional: one map-wide effect, drawn only while animating
 };
 
 type LayerProps = { views: HexView[] };
 type MarkSpot = { x: number; y: number; r: number };  // fractions of HEX_RADIUS from the centre
+type SettlementName = { y: number; fontPx: number; className: string; x?: number; upper?: boolean };
 ```
 
 `TerrainLayer` is rendered three times, once per knowledge bucket, weakest knowledge first.
@@ -159,10 +161,43 @@ map's biome symbols (ah-d9jb.4) can keep clear of them. Write it in `paint.ts` f
 every theme, and any ring round the rim, which lies outside every symbol spot. The table test in
 `mapThemes/index.test.tsx` holds every registered theme to claiming room for each mark it can draw.
 
+`name` says how the theme letters a settlement's name - its baseline and lettering size, its own
+classes, an offset and capitals if it wants them - and `null` exactly where it writes none (Emblem &
+Dots writes a name only under a settlement emblem). **A theme never draws the name itself**: the map
+draws every theme's names in one shared layer (`mapThemes/settlementNames.tsx`), directly above the
+marks, followed by the hex's coordinates when they are on (ah-ezyg). Whether a hex is named
+(`themeWritesName`) and where its name sits for the note pin (`themeNameLine`) are both read off this
+one declaration, so they cannot drift from what is drawn (ah-37t4r). `fontPx` must match the font
+size the theme's `theme.css` gives the class; a test in `mapThemes/index.test.tsx` reads both.
+
 Two rules a theme may not break: **never import another theme**, and **never import the settings
 store**. Everything a theme is allowed to know arrives in its `HexView`s, and the settings store
 imports the registry in order to validate the persisted theme id — so a theme reaching back for a
 setting closes that loop into an import cycle.
+
+## Adding an overlay
+
+Something every theme should show - a print, a badge, a layer over the hexes - is **one change in
+the map, never one per theme** (ah-37t4r; the hex coordinates of ah-ezyg paid an edit per theme
+before it). The map already draws its shared layers this way: the hex coordinates (`hexCoords.tsx`),
+the settlement names (`settlementNames.tsx`), the blocked rings and labels (`blockedLayer.tsx`), the
+biome symbols (`BiomeSymbolLayer.tsx`) and the roads (`MilestoneRoadLayer.tsx`).
+
+1. **Put the fact in the view.** A new field on `HexView`, filled by `buildHexView`, behind a badge in
+   `BADGES` if a person can switch it off.
+2. **Draw it in a shared layer** of its own under `mapThemes/`, a component taking `views` and drawing
+   in shared geometry (`radii(...)`, `view.at`), and render it once in `MapCanvas.tsx` at the depth
+   it belongs - under the marks, or over them as the names and coordinates are.
+3. **Let each theme colour it without code.** Read the ink from a custom property with a fallback
+   (`var(--map-border-ink)`, `var(--map-mark-ground)`, or a new `--map-<overlay>-*` pair), which a
+   theme sets on its `.map-theme-<id>` rule only if it wants a different look.
+4. **Keep clear of the theme's marks** where it sits inside the hex, by asking `theme.markFootprint`
+   as the biome symbols do, rather than asking each theme to make room.
+
+A theme edits its `index.tsx` for an overlay only when it draws that thing as its own art - each look
+draws last turn's battle in its own idiom (a medallion emblem, a red-pencil starburst, pixel
+sprites), so the battle badge is theme code - or when one of its own marks sits in the overlay's way
+and must step aside (`StepsDown`, ah-qf24).
 
 ## Adding a theme
 
@@ -306,6 +341,10 @@ const views = buildHexViews(CONGESTED_HEXES, { showStaleness: true, showTextures
 const svg = renderToStaticMarkup(<svg><yourTheme.MarkLayer views={views} /></svg>);
 expect(svg).toContain('data-chip="ship"');
 ```
+
+A theme's settlement name is not in its `MarkLayer` - the map draws it - so a test of the name
+renders the shared layer after the marks, as the map does:
+`<SettlementNameLayer views={views} name={yourTheme.name} />` (`mapThemes/settlementNames.tsx`).
 
 `mapThemes/congestedFixture.ts` is the deliberately overloaded seven-hex neighbourhood the design
 proposals were drawn over — a city with a battle, a guard, three unit groups, works, a ship and two

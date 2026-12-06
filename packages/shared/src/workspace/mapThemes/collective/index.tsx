@@ -39,7 +39,7 @@ import {
   STATIONS,
   terrainCode
 } from "./paint";
-import { CoordsTail, StepsDown, themeWritesName } from "../hexCoords";
+import { StepsDown, themeWritesName } from "../hexCoords";
 
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
 
@@ -378,18 +378,6 @@ function MarkLayer({ views }: LayerProps) {
                 {row.text}
               </text>
             ))}
-            {view.settlement && (
-              <text
-                className="co-label co-name"
-                data-name="settlement"
-                x={STATIONS.name.x * SCALE}
-                y={STATIONS.name.y * SCALE}
-                textAnchor="middle"
-              >
-                {view.settlement.name.toUpperCase()}
-                <CoordsTail coords={view.coords} />
-              </text>
-            )}
           </g>
         );
       })}
@@ -473,7 +461,16 @@ export const collective: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) => view.settlement ? { y: STATIONS.name.y * SCALE, fontPx: 9 } : null,
+  name: (view) =>
+    view.settlement
+      ? {
+          y: STATIONS.name.y * SCALE,
+          fontPx: 9,
+          className: "co-label co-name",
+          x: STATIONS.name.x * SCALE,
+          upper: true
+        }
+      : null,
   SelectionMark,
   Overlay
 };

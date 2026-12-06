@@ -29,7 +29,6 @@ import {
   markFootprint
 } from "./paint";
 import { terrainClassName } from "../terrain";
-import { CoordsTail } from "../hexCoords";
 
 /** Everything in this theme is drawn at the proposal's radius and shrunk to the map's. */
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
@@ -383,17 +382,6 @@ function MarkLayer({ views }: LayerProps) {
               Labels sit outside the scaled group: they are drawn at a constant size on screen, and
               scaling them with the hex is exactly what this map moved away from a canvas to avoid.
             */}
-            {view.settlement && (
-              <text
-                className="ct-label ct-name"
-                x={0}
-                y={nameLift(view.settlement.tier) * SCALE}
-                textAnchor="middle"
-              >
-                {view.settlement.name}
-                <CoordsTail coords={view.coords} />
-              </text>
-            )}
             {shields.map((shield) => (
               <text
                 key={shield.group}
@@ -433,6 +421,8 @@ export const cartographersTable: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) =>
-    view.settlement ? { y: nameLift(view.settlement.tier) * SCALE, fontPx: 10 } : null,
+  name: (view) =>
+    view.settlement
+      ? { y: nameLift(view.settlement.tier) * SCALE, fontPx: 10, className: "ct-label ct-name" }
+      : null
 };

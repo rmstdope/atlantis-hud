@@ -6,6 +6,7 @@ import { CONGESTED_CENTRE, CONGESTED_HEXES, NAMED_ONLY } from "../congestedFixtu
 import { allBadges, buildHexViews, type HexView, type HexViewOptions } from "../hexView";
 import { miniatureWorld } from "./index";
 import { decorationFor, figureCount, GROUNDS, roofCluster, unitStand } from "./paint";
+import { SettlementNameLayer } from "../settlementNames";
 
 const ALL_ON: HexViewOptions = {
   showStaleness: true,
@@ -42,6 +43,7 @@ function marks(views: HexView[]): string {
   return renderToStaticMarkup(
     <svg>
       <miniatureWorld.MarkLayer views={views} />
+      <SettlementNameLayer views={views} name={miniatureWorld.name} />
     </svg>
   );
 }

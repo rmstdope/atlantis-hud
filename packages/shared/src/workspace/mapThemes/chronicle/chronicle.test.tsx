@@ -30,6 +30,7 @@ import {
   WASH_VARIANTS,
   workshopRoofs,
 } from "./paint";
+import { SettlementNameLayer } from "../settlementNames";
 
 const ALL_ON: HexViewOptions = {
   showStaleness: true,
@@ -61,6 +62,7 @@ function marks(views: HexView[]): string {
   return renderToStaticMarkup(
     <svg>
       <chronicle.MarkLayer views={views} />
+      <SettlementNameLayer views={views} name={chronicle.name} />
     </svg>,
   );
 }

@@ -14,6 +14,7 @@ import {
   TILE_RADIUS,
   tokenRow
 } from "./paint";
+import { SettlementNameLayer } from "../settlementNames";
 
 const ALL_ON: HexViewOptions = {
   showStaleness: true,
@@ -50,6 +51,7 @@ function marks(views: HexView[]): string {
   return renderToStaticMarkup(
     <svg>
       <beveledTile.MarkLayer views={views} />
+      <SettlementNameLayer views={views} name={beveledTile.name} />
     </svg>
   );
 }

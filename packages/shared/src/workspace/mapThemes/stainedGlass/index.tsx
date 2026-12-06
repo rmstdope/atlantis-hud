@@ -36,7 +36,7 @@ import {
   STARBURST,
   starburstPoints
 } from "./paint";
-import { CoordsTail, StepsDown, themeWritesName } from "../hexCoords";
+import { StepsDown, themeWritesName } from "../hexCoords";
 
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
 
@@ -312,12 +312,6 @@ function MarkLayer({ views }: LayerProps) {
                 {gem.count}
               </text>
             ))}
-            {view.settlement && (
-              <text className="sg-label sg-name" x={0} y={NAME_Y * SCALE} textAnchor="middle">
-                {view.settlement.name.toUpperCase()}
-                <CoordsTail coords={view.coords} />
-              </text>
-            )}
           </g>
         );
       })}
@@ -376,7 +370,10 @@ export const stainedGlass: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) => view.settlement ? { y: NAME_Y * SCALE, fontPx: 9 } : null,
+  name: (view) =>
+    view.settlement
+      ? { y: NAME_Y * SCALE, fontPx: 9, className: "sg-label sg-name", upper: true }
+      : null,
   SelectionMark,
   Overlay
 };

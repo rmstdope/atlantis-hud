@@ -86,6 +86,7 @@ import { BlockedHatchPattern, BlockedLabels, BlockedRings } from "./mapThemes/bl
 import { BiomeSymbolDefs, BiomeSymbolLayer } from "./mapThemes/BiomeSymbolLayer";
 import { drawsBiomeSymbols } from "./mapThemes/biomeSymbols";
 import { drawsHexCoordinates, HexCoordsLayer, themeWritesName } from "./mapThemes/hexCoords";
+import { SettlementNameLayer, themeNameLine } from "./mapThemes/settlementNames";
 import type { MapTheme } from "./mapThemes/mapTheme";
 import { DEFAULT_WATER, type WaterTerrains } from "./mapThemes/terrain";
 import {
@@ -1785,6 +1786,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
           {/* Under the theme's marks so counts stay readable; the label over them so none covers it. */}
           <BlockedRings views={allViews} />
           <theme.MarkLayer views={allViews} />
+          {/*
+            Every theme's settlement names, over all its marks (ah-37t4r): the theme says how it
+            letters one, the map draws it and the coordinates that join it.
+          */}
+          <SettlementNameLayer views={allViews} name={theme.name} />
           <BlockedLabels views={allViews} />
           {/*
             The hex coordinates (ah-ezyg), over every mark so none covers them. Map-owned in shared
@@ -2082,7 +2088,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
                     line: pinLine({
                       band,
                       coords: hex !== null && hex.coords !== null,
-                      named: hex === null ? null : theme.nameLine(hex),
+                      named: hex === null ? null : themeNameLine(theme)(hex),
                       scale: scaleOf(view.step)
                     }),
                     badge: pin.notes.length > 1

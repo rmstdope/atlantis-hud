@@ -31,7 +31,6 @@ import {
   markFootprint
 } from "./paint";
 import { terrainClassName } from "../terrain";
-import { CoordsTail } from "../hexCoords";
 
 const SCALE = HEX_RADIUS / MOCKUP_RADIUS;
 
@@ -289,12 +288,6 @@ function MarkLayer({ views }: LayerProps) {
             </g>
 
             {/* Name and total keep a constant size on screen, as everywhere on this map. */}
-            {emblem === "settlement" && view.settlement && (
-              <text className="ed-label ed-name" x={0} y={NAME_Y * SCALE} textAnchor="middle">
-                {view.settlement.name}
-                <CoordsTail coords={view.coords} />
-              </text>
-            )}
             {bar && (
               <text
                 className="ed-label ed-count"
@@ -320,11 +313,10 @@ export const emblemAndDots: MapTheme = {
   RoadLayer: roadLayer(ROAD_STYLE),
   MarkLayer,
   markFootprint,
-  nameLine: (view) =>
-    emblemFor(view) === "settlement" && view.settlement !== null
-      ? { y: NAME_Y * SCALE, fontPx: 9.5 }
-      : null,
   // The name is written only under a settlement emblem: a gate or a battle outranks it, and then
   // the hex's coordinates stay at its top edge (ah-ezyg).
-  writesName: (view) => emblemFor(view) === "settlement" && view.settlement !== null
+  name: (view) =>
+    emblemFor(view) === "settlement" && view.settlement !== null
+      ? { y: NAME_Y * SCALE, fontPx: 9.5, className: "ed-label ed-name" }
+      : null
 };
