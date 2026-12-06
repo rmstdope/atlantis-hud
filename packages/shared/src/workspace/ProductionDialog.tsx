@@ -26,7 +26,7 @@ export function ProductionDialog({
       testId="production-dialog"
       boxClassName="grid max-h-[85vh] w-[56rem] max-w-[94vw] grid-rows-[auto_auto_1fr] rounded border border-edge bg-panel-raised text-pane whitespace-normal shadow-lg"
       barClassName="items-center gap-2 border-b border-edge px-2 py-1.5"
-      close={{ testId: "production-close", label: "close production", look: "plain", autoFocus: true }}
+      close={{ testId: "production-close", label: "close production", look: "plain", focusOnOpen: true }}
       bar={
         <>
           <span className="text-ink-soft">{view.title}</span>

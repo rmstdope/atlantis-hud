@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import type { AssistantPrompt } from "../assistant/assistantSend";
 import { AssistantAskLines, AssistantStoppedLine } from "./AssistantSendLines";
 import { useEscapeToDismiss } from "./dismissLayer";
+import { useFocusWhen } from "./focusWhen";
 import { NewAgeSignInFields } from "./NewAgeSignInFields";
 import {
   newAgeSendAsksRetype,
@@ -101,13 +102,9 @@ export function NewAgeSendDialog({
   const stopped = assistant?.kind === "stopped";
   const settled = stopped || newAgeSendSettles(phase);
   // Close takes focus once there is nothing left to answer - a result, or a prompt the assistant
-  // stopped waiting on. `autoFocus` alone misses a Close that replaces a footer already on screen.
+  // stopped waiting on. `autoFocus` misses a Close that replaces a footer already on screen.
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    if (settled) {
-      closeRef.current?.focus();
-    }
-  }, [settled]);
+  useFocusWhen(closeRef, settled);
   const canSend = !stopped && newAgeSendIsReady(factionNumber, password, phase);
   const outcome = stopped ? null : newAgeSendOutcome(phase, turnNumber);
   const errors = stopped ? [] : newAgeSendErrors(phase);
@@ -218,7 +215,6 @@ export function NewAgeSendDialog({
               type="button"
               ref={closeRef}
               data-testid="newage-send-close"
-              autoFocus
               onClick={onDismiss}
               className="rounded border border-brass px-2 py-0.5 text-brass hover:bg-brass/10"
             >

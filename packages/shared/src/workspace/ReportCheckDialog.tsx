@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, type RefObject } from "react";
 import { changeFailedWords } from "../rulesetGaps";
 import {
   confirmedWords,
@@ -10,6 +10,7 @@ import {
   type Words
 } from "../reportRulesetCheck";
 import { DialogFrame } from "./DialogFrame";
+import { useFocusWhen, useRestoreFocusOnDismiss } from "./focusWhen";
 import { BUTTON, PRIMARY, rulesetLabelOf } from "./RulesetChanger";
 import { rulesetOptions } from "./settingsTabs";
 import {
@@ -61,8 +62,13 @@ export function ReportCheckDialogView({
   onCopy,
   onGitHub,
   onDiscord,
-  onClose
-}: { state: ReportCheckState } & ReportCheckHandlers) {
+  onClose,
+  rulesetRef
+}: {
+  state: ReportCheckState;
+  /** The ruleset list, for the dialog to put focus back on after a change that left names missing. */
+  rulesetRef?: RefObject<HTMLSelectElement | null>;
+} & ReportCheckHandlers) {
   const label = rulesetLabelOf(state.currentId);
   const words = reportCheckWords(state.check, label);
   const controls = reportCheckControls(state);
@@ -159,6 +165,7 @@ export function ReportCheckDialogView({
           </label>
           <select
             id="report-check-ruleset"
+            ref={rulesetRef}
             data-testid="report-check-ruleset"
             autoFocus
             value={state.chosen}
@@ -235,23 +242,12 @@ export function ReportCheckDialog({
   }, [check]);
 
   // Focus goes back where it was before the dialog opened.
-  const before = useRef<Element | null>(typeof document === "undefined" ? null : document.activeElement);
-  useEffect(() => {
-    const element = before.current;
-    return () => {
-      if (element instanceof HTMLElement && element.isConnected) {
-        element.focus();
-      }
-    };
-  }, []);
+  useRestoreFocusOnDismiss();
 
   // After a change that left names missing the list stays mounted, so `autoFocus` cannot put the
   // player back on it for another try; the button they pressed has just been disabled.
-  useEffect(() => {
-    if (state.stillMissing !== null) {
-      document.getElementById("report-check-ruleset")?.focus();
-    }
-  }, [state.stillMissing]);
+  const rulesetRef = useRef<HTMLSelectElement | null>(null);
+  useFocusWhen(rulesetRef, state.stillMissing);
 
   useEffect(() => {
     if (!state.copied) {
@@ -265,6 +261,7 @@ export function ReportCheckDialog({
   return (
     <ReportCheckDialogView
       state={state}
+      rulesetRef={rulesetRef}
       onChoose={(rulesetId) => dispatch({ type: "choose", rulesetId })}
       onChange={(rulesetId) => {
         dispatch({ type: "changeStarted" });

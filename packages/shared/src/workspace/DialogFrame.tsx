@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import type { DragEvent, KeyboardEventHandler, PointerEventHandler, ReactNode, RefObject } from "react";
 import { useEscapeToDismiss } from "./dismissLayer";
+import { useFocusWhen } from "./focusWhen";
 import { useDialogDrag, type DialogDrag } from "./useDialogDrag";
 
 /**
@@ -47,7 +49,12 @@ export type DialogFrameProps = {
   barClassName: string;
   /** Everything on the top bar before the close button. */
   bar: ReactNode;
-  close: { testId: string; label: string; look: DialogCloseLook; autoFocus?: boolean };
+  /**
+   * `focusOnOpen` starts focus on the close button, so the keyboard is where `aria-modal` says it
+   * is. Given through `useFocusWhen` rather than React's focus-on-mount prop, which misses an
+   * element that mounts after a state change (ah-ohdaj).
+   */
+  close: { testId: string; label: string; look: DialogCloseLook; focusOnOpen?: boolean };
   /** The box, for a dialog that has to reach inside itself (Edit map sizes refocuses a field). */
   frameRef?: RefObject<HTMLDivElement | null>;
   /**
@@ -91,8 +98,13 @@ export function DialogFrameView({
   onKeyDown,
   onPointerDown,
   drag,
+  closeRef,
   children
-}: DialogFrameProps & { drag?: Pick<DialogDrag, "moved" | "dialogStyle" | "barProps"> }) {
+}: DialogFrameProps & {
+  drag?: Pick<DialogDrag, "moved" | "dialogStyle" | "barProps">;
+  /** The close button, which `DialogFrame` focuses when `close.focusOnOpen` asks. */
+  closeRef?: RefObject<HTMLButtonElement | null>;
+}) {
   const look = CLOSE_LOOKS[close.look];
   const position =
     placement === "top" ? "items-start justify-center pt-[10vh]" : "items-center justify-center";
@@ -131,10 +143,8 @@ export function DialogFrameView({
             type="button"
             data-testid={close.testId}
             aria-label={close.label}
+            ref={closeRef}
             title={close.look === "compact" ? close.label : undefined}
-            // Focus starts inside the dialog rather than behind it, so the keyboard is where
-            // `aria-modal` says it is.
-            autoFocus={close.autoFocus}
             onClick={onDismiss}
             className={look.className}
           >
@@ -155,5 +165,7 @@ export function DialogFrameView({
 export function DialogFrame(props: DialogFrameProps) {
   useEscapeToDismiss(props.onEscape ?? props.onDismiss);
   const drag = useDialogDrag(props.frameRef);
-  return <DialogFrameView {...props} frameRef={drag.dialogRef} drag={drag} />;
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  useFocusWhen(closeRef, props.close.focusOnOpen === true);
+  return <DialogFrameView {...props} frameRef={drag.dialogRef} drag={drag} closeRef={closeRef} />;
 }

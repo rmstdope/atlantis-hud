@@ -91,8 +91,9 @@ export function MagicTreeDialog({
   // Focus returns where it was summoned from, for the reason `GameDataDialog` documents: this
   // opens from the command palette, which itself opens from the orders editor, and without the
   // return trip dismissing it would leave the caret nowhere. Captured during the first render,
-  // because by the time an effect runs the close button's `autoFocus` has already moved focus in
-  // here - which is also the premise this whole block rests on.
+  // because by the time this component's effects run the frame's `focusOnOpen` - a child's
+  // effect, so it runs first - has already moved focus in here, which is also the premise this
+  // whole block rests on.
   const summonedFrom = useRef<Element | null>(null);
   if (summonedFrom.current === null) {
     summonedFrom.current = typeof document === "undefined" ? null : document.activeElement;
@@ -205,7 +206,7 @@ export function MagicTreeDialog({
       // both do. Without it `aria-modal="true"` is a claim the dialog does not keep: opening on F3
       // from the document body would leave focus in the background, and a keyboard user would tab
       // through the whole workspace to reach the tree's own controls.
-      close={{ testId: "magic-tree-close", label: "Close magic study tree", look: "compact", autoFocus: true }}
+      close={{ testId: "magic-tree-close", label: "Close magic study tree", look: "compact", focusOnOpen: true }}
       bar={
         <>
           <span className="text-brass">Magic study tree</span>

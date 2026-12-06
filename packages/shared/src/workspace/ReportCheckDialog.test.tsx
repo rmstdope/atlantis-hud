@@ -1,4 +1,5 @@
 import { aParsedReport, aReportHeaderInfo } from "@atlantis/core-client";
+import { createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ReportCheck } from "../reportRulesetCheck";
@@ -128,6 +129,13 @@ describe("the report check dialog (ah-fdmb)", () => {
 
     expect(markup).toContain(">Copied</button>");
     expect(markup).toContain("Open the New Age Discord");
+  });
+
+  it("hands the ruleset list its ref, so a change that leaves names missing can put focus back on it", () => {
+    const rulesetRef = createRef<HTMLSelectElement>();
+    const list = findByTestId(ReportCheckDialogView({ state: openReportCheck(SINGLE), ...handlers(), rulesetRef }), "report-check-ruleset");
+
+    expect(list.props.ref).toBe(rulesetRef);
   });
 
   it("hands each button to its handler", () => {

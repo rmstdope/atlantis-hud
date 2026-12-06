@@ -108,7 +108,7 @@ export function SettingsDialog({
       // Focus starts inside the dialog, not on the cog behind the backdrop, so the keyboard is
       // where `aria-modal` says it is. A full focus trap can follow when the dialog grows controls
       // that need one.
-      close={{ testId: "settings-close", label: "close settings", look: "framed", autoFocus: true }}
+      close={{ testId: "settings-close", label: "close settings", look: "framed", focusOnOpen: true }}
       bar={<h2 className="m-0 text-brass">Settings</h2>}
     >
       <div

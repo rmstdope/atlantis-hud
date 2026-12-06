@@ -71,7 +71,7 @@ export function MapExportDialog({
       testId="map-export-panel"
       boxClassName="flex w-[26rem] flex-col gap-2 rounded border border-edge bg-panel-raised p-3 text-pane whitespace-normal shadow-lg"
       barClassName="items-center justify-between"
-      close={{ testId: "map-export-close", label: "close export", look: "framed", autoFocus: true }}
+      close={{ testId: "map-export-close", label: "close export", look: "framed", focusOnOpen: true }}
       bar={<h2 className="text-ink">Export map</h2>}
     >
       <p data-testid="map-export-area" className="text-ink">
