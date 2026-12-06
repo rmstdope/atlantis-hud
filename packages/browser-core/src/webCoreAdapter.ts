@@ -18,7 +18,6 @@ import type {
   AlliedMageRecord,
   ArmyRecord,
   HexNoteRecord,
-  KnownMap,
   MoveOrderTraceResponse,
   CaretCompletions,
   OrderCompletion,
@@ -26,8 +25,6 @@ import type {
   ReportParseResult,
   ReportRegion,
   ReportUnit,
-  RoutePlanResponse,
-  TradeRoute,
   TurnRef
 } from "@atlantis/core-client";
 import { createQueryMethods, type QueryCall } from "@atlantis/core-client";
@@ -62,27 +59,7 @@ export type CoreWasmModule = {
     rawReport: string | null,
     unitId: string | null
   ): CaretCompletions;
-  plan_route_state(
-    rulesetJson: string,
-    rawReport: string,
-    rememberedJson: string,
-    unitId: string,
-    destination: string,
-    mapJson: string,
-    carryingJson: string
-  ): RoutePlanResponse;
   trace_move_orders_state(request: TraceMoveOrdersRequest): MoveOrderTraceResponse;
-  known_map_state(
-    rawReport: string,
-    rulesetJson: string | null,
-    rememberedJson: string
-  ): KnownMap;
-  trade_routes_state(
-    rulesetJson: string,
-    rawReport: string,
-    rememberedJson: string,
-    mapJson: string
-  ): TradeRoute[];
   prepare_report_import_state(
     rawReport: string,
     confirmedFactionId: string,
@@ -556,45 +533,10 @@ export function createWebCoreAdapter(
         .sort((left, right) => left.turnNumber - right.turnNumber);
     },
 
-    async planRoute(
-      rulesetJson: string,
-      rawReport: string,
-      rememberedJson: string,
-      unitId: string,
-      destination: string,
-      mapJson: string,
-      carryingJson: string
-    ) {
-      // Straight through to the core: unlike the persistence entry points there is no browser
-      // storage to stand in for a database. The report goes as text, which is what the core keys
-      // its last parse on, so planning over the turn already on screen re-parses nothing.
-      return wasm.plan_route_state(
-        rulesetJson,
-        rawReport,
-        rememberedJson,
-        unitId,
-        destination,
-        mapJson,
-        carryingJson
-      );
-    },
     async traceMoveOrders(request: TraceMoveOrdersRequest) {
-      // Straight through for the same reason planRoute is: no browser storage stands in. The whole
+      // Straight through to the core: no browser storage stands in for a database. The whole
       // document goes, not one unit's block: a passenger's route is the hull's (ah-048).
       return wasm.trace_move_orders_state(request);
-    },
-    async knownMap(rawReport: string, rulesetJson: string | null, rememberedJson: string) {
-      // Straight through as well: the resolution is pure computation over the arguments.
-      return wasm.known_map_state(rawReport, rulesetJson, rememberedJson);
-    },
-    async tradeRoutes(
-      rulesetJson: string,
-      rawReport: string,
-      rememberedJson: string,
-      mapJson: string
-    ) {
-      // Straight through as well: finding routes is pure computation over the arguments.
-      return wasm.trade_routes_state(rulesetJson, rawReport, rememberedJson, mapJson);
     },
     async orderArgumentCompletions(
       linePrefix: string,

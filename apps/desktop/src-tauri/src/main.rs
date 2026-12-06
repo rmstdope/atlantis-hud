@@ -184,14 +184,11 @@ fn main() {
             atlantis_hud_core_tauri::command_save_allied_mages,
             atlantis_hud_core_tauri::command_list_study_plans,
             atlantis_hud_core_tauri::command_save_study_plans,
-            atlantis_hud_core_tauri::command_plan_route,
-            atlantis_hud_core_tauri::command_known_map,
             atlantis_hud_core_tauri::command_trace_move_orders,
             atlantis_hud_core_tauri::command_load_region_sightings,
             atlantis_hud_core_tauri::command_merge_report,
             atlantis_hud_core_tauri::command_load_merged_reports,
             atlantis_hud_core_tauri::command_load_merged_report_history,
-            atlantis_hud_core_tauri::command_trade_routes,
             atlantis_hud_core_tauri::command_query
         ])
         .run(tauri::generate_context!())

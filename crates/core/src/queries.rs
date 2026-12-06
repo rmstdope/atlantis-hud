@@ -26,12 +26,15 @@ use std::sync::Arc;
 use serde::Deserializer;
 
 use crate::cache::with_global;
+use crate::known_map::KnownMap;
 use crate::movement::passages::PassageClaim;
+use crate::movement::request::RoutePlanResponse;
 use crate::orders::effects::OrdersPreviewResponse;
 use crate::orders::request::{PreviewOrdersRequest, ValidateOrdersRequest};
 use crate::orders::shelter::ShelterSeat;
 use crate::report::battle::RosterSkills;
 use crate::report::ParsedReport;
+use crate::trade::TradeRoute;
 use crate::{EngineInfo, OrderValidationResult};
 
 /// Reads a query's positional arguments through `visitor`, which takes exactly the declared number.
@@ -269,6 +272,80 @@ core_queries! {
         })
     }
 
+    /// Plans a route for one unit to `destination` (a hex id, `1:36,2`) over the current report and
+    /// the remembered map. A route that cannot be planned resolves with a named `problem`; only an
+    /// unusable ruleset or unreadable memory rejects.
+    ///
+    /// `map_json` is the game's own map shape - `{"width":..,"height":..,"wrapX":..,"wrapY":..}` -
+    /// or the empty string for a game that never recorded one. It is what lets a route into
+    /// unexplored country cross the wrap seam rather than walking off the map; empty leaves the
+    /// arithmetic as it was, because a guessed width would put a seam where there is none.
+    ///
+    /// `carrying_json` is the empty string, or a JSON object of item tag to how many the unit will
+    /// hold when it moves (`{"HORS":40}`): the route is planned for the unit as this month's GIVE
+    /// and TAKE leave it. Each tag named replaces the report's amount; the rest stay as reported.
+    /// The Movement panel passes none; an assistant planning a unit it is about to load passes one
+    /// (ah-a97xg.3).
+    plan_route(
+        ruleset_json: String,
+        raw_report: String,
+        remembered_json: String,
+        unit_id: String,
+        destination: String,
+        map_json: String,
+        carrying_json: String,
+    ) -> RoutePlanResponse {
+        with_global(|cache| {
+            crate::movement::request::plan_on_map(
+                cache,
+                &ruleset_json,
+                &raw_report,
+                &remembered_json,
+                &unit_id,
+                &destination,
+                &map_json,
+                &carrying_json,
+            )
+        })
+    }
+
+    /// Everything the faction knows about the map, resolved once by the core - the rules the
+    /// planner and the risk heuristic use, so a display built over it cannot disagree with them
+    /// about who is in a hex.
+    ///
+    /// Pass the ruleset when it is to hand so units carry exact men counts (a classified parse),
+    /// `null` for the unclassified parse. Rejects only when the remembered regions cannot be read.
+    known_map(raw_report: String, ruleset_json: Option<String>, remembered_json: String) -> KnownMap {
+        with_global(|cache| {
+            crate::known_map::known_map_json(
+                cache,
+                &raw_report,
+                ruleset_json.as_deref(),
+                &remembered_json,
+            )
+        })
+    }
+
+    /// Every trade worth making in the map the faction has seen, best first. Rejects only when the
+    /// ruleset cannot be used or the remembered regions cannot be read; nothing to trade is an
+    /// empty list.
+    trade_routes(
+        ruleset_json: String,
+        raw_report: String,
+        remembered_json: String,
+        map_json: String,
+    ) -> Vec<TradeRoute> {
+        with_global(|cache| {
+            crate::trade::trade_routes_on_map(
+                cache,
+                &ruleset_json,
+                &raw_report,
+                &remembered_json,
+                &map_json,
+            )
+        })
+    }
+
     /// What the orders document makes of the faction's units, region by region. Rejects only when
     /// the ruleset or the remembered regions cannot be read; orders that change nothing are an
     /// empty answer.
@@ -439,6 +516,119 @@ mod tests {
         })
         .expect("a usable ruleset");
         assert_eq!(answered, serde_json::to_value(direct).expect("serializes"));
+    }
+
+    /// A turn with one of the faction's own units, `683`, standing in `1:36,4`.
+    const REPORT: &str = atlantis_hud_fixtures::G3_F42_T1.text;
+
+    #[test]
+    fn answers_trade_routes_as_the_core_function_does() {
+        let ruleset = atlantis_hud_fixtures::RULESET_JSON;
+
+        let answered = ask("trade_routes", json!([ruleset, REPORT, "[]", ""])).expect("answered");
+
+        let direct = crate::cache::with_global(|cache| {
+            crate::trade::trade_routes_on_map(cache, ruleset, REPORT, "[]", "")
+        })
+        .expect("a usable ruleset");
+        assert_eq!(answered, serde_json::to_value(direct).expect("serializes"));
+    }
+
+    #[test]
+    fn answers_known_map_as_the_core_function_does_with_or_without_a_ruleset() {
+        let ruleset = atlantis_hud_fixtures::RULESET_JSON;
+
+        for given in [Some(ruleset), None] {
+            let answered = ask("known_map", json!([REPORT, given, "[]"])).expect("answered");
+
+            let direct = crate::cache::with_global(|cache| {
+                crate::known_map::known_map_json(cache, REPORT, given, "[]")
+            })
+            .expect("readable remembered regions");
+            assert_eq!(answered, serde_json::to_value(direct).expect("serializes"));
+        }
+    }
+
+    #[test]
+    fn answers_plan_route_as_the_core_function_does() {
+        let ruleset = atlantis_hud_fixtures::RULESET_JSON;
+
+        let answered = ask(
+            "plan_route",
+            json!([ruleset, REPORT, "[]", "683", "1:36,2", "", ""]),
+        )
+        .expect("answered");
+
+        let direct = crate::cache::with_global(|cache| {
+            crate::movement::request::plan_on_map(
+                cache, ruleset, REPORT, "[]", "683", "1:36,2", "", "",
+            )
+        })
+        .expect("a usable ruleset");
+        assert!(direct.plan.is_some() || direct.problem.is_some());
+        assert_eq!(answered, serde_json::to_value(direct).expect("serializes"));
+    }
+
+    fn corridor(terrain: &str, x: i32, y: i32, exits: &str) -> String {
+        format!("{terrain} ({x},{y}) in Nowhere, 10 peasants (orcs), $5.\n\nExits:\n{exits}\n")
+    }
+
+    /// The query the interface calls must plan over the memory it is handed.
+    ///
+    /// Its desktop command once delegated with a hardcoded empty memory, so importing a second
+    /// turn grew the drawn map and left the planner's graph untouched - every route stayed one
+    /// step long however many turns had been imported. Moved here with the command (ah-9j8ss).
+    #[test]
+    fn plan_route_plans_over_the_memory_it_is_handed() {
+        let ruleset = atlantis_hud_fixtures::RULESET_JSON.to_owned();
+        let current = format!(
+            "Foo (1) Report\n\n{}\n* Walker (900), Foo (1), leader [LEAD]. Weight: 10. Capacity: 0/0/15/0.\n",
+            corridor("plain", 1, 1, "  Southeast : plain (2,2) in Nowhere.")
+        );
+        let far_side = crate::report::parse_report_full(&format!(
+            "Foo (1) Report\n\n{}",
+            corridor(
+                "plain",
+                2,
+                2,
+                "  Northwest : plain (1,1) in Nowhere.\n  Southeast : plain (3,3) in Nowhere."
+            )
+        ));
+        let remembered = format!(
+            "[{{\"region\":{},\"lastSeenTurn\":40}}]",
+            serde_json::to_string(&far_side.regions[0]).expect("serializes")
+        );
+        let plan = |remembered: &str| {
+            plan_route(
+                ruleset.clone(),
+                current.clone(),
+                remembered.to_owned(),
+                "900".to_owned(),
+                "1:3,3".to_owned(),
+                String::new(),
+                String::new(),
+            )
+            .expect("the ruleset loads")
+        };
+
+        assert!(
+            plan("[]")
+                .plan
+                .expect("the fog is crossed by estimate")
+                .steps
+                .iter()
+                .any(|step| step.estimated),
+            "one report cannot describe that far, so part of the route is invented"
+        );
+        assert_eq!(
+            plan(&remembered)
+                .plan
+                .expect("a route across remembered ground")
+                .steps
+                .len(),
+            2,
+            "the memory handed in has to reach the search"
+        );
     }
 
     #[test]

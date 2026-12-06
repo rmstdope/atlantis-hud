@@ -129,18 +129,6 @@ export const SWEEP: SweepEntry[] = [
     })
   },
   {
-    command: "plan_route",
-    args: () => ({
-      ruleset_json: RULESET,
-      raw_report: REPORT,
-      remembered_json: "[]",
-      unit_id: "18642",
-      destination: "1:9,53",
-      map_json: MAP,
-      carrying_json: ""
-    })
-  },
-  {
     command: "trace_move_orders",
     // The request's own keys are camelCase: Tauri renames only the top-level argument (ah-t8c4).
     args: () => ({
@@ -154,23 +142,6 @@ export const SWEEP: SweepEntry[] = [
         mapJson: MAP,
         passagesJson: "[]"
       }
-    })
-  },
-  {
-    command: "known_map",
-    args: () => ({
-      raw_report: REPORT,
-      ruleset_json: null,
-      remembered_json: "[]"
-    })
-  },
-  {
-    command: "trade_routes",
-    args: () => ({
-      ruleset_json: RULESET,
-      raw_report: REPORT,
-      remembered_json: "[]",
-      map_json: MAP
     })
   },
   {

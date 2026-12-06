@@ -6,11 +6,11 @@ The Rust core is one crate; two shells cross it, and one TypeScript boundary des
   `crates/core/src/queries.rs` (ah-w83n). Each crosses the desktop through the one `query` Tauri
   command and the browser through the one `query` wasm export, and reaches TypeScript as a method of
   the generated `CoreQueries` type. See *Adding a query*.
-- **Desktop**: `#[tauri::command]` — on core-tauri's own `command_*` functions for 29 of the 37
+- **Desktop**: `#[tauri::command]` — on core-tauri's own `command_*` functions for 27 of the 35
   commands (`query` among them), and on eight thin wrappers in `apps/desktop/src-tauri/src/main.rs`
   for the games-root commands that need the app handle (to resolve where this installation keeps
   its games).
-- **Web**: the 21 `#[wasm_bindgen]` exports of `crates/core-wasm` (`query` among them), plus an
+- **Web**: the 22 `#[wasm_bindgen]` exports of `crates/core-wasm` (`query` among them), plus an
   IndexedDB store for what the core itself holds no opinion about (`packages/browser-core`).
 - **TypeScript**: one typed `CoreAdapter` interface (`packages/core-client/src/index.ts`), which
   extends the generated `CoreQueries`; `TAURI_COMMANDS` and `createTauriAdapter`
@@ -35,14 +35,16 @@ Map topology is intentionally omitted from this payload because it is a fixed ga
 
 ## Movement calls
 
-Both adapters expose the same two movement entry points, each delegating to one shared core
+Both shells answer the same two movement entry points, each delegating to one shared core
 function so the desktop and the browser cannot drift apart. The report travels as raw text, which is
 the key the core's parse cache remembers it under.
 
-- `plan_route` (Tauri) / `plan_route_state` (WASM) / `CoreClient.planRoute`:
-  `(ruleset_json, raw_report, remembered_json, unit_id, destination)`, all strings, →
-  `RoutePlanResponse { plan, problem, risk, fullyModelled }`. A route that cannot be planned
-  resolves with a named `problem`; only an unusable ruleset or unreadable memory rejects.
+- The `plan_route` query / `CoreClient.planRoute`, declared in `crates/core/src/queries.rs`
+  (ah-9j8ss): `(ruleset_json, raw_report, remembered_json, unit_id, destination, map_json,
+  carrying_json)`, all strings, → `RoutePlanResponse { plan, problem, risk, fullyModelled }`. A
+  route that cannot be planned resolves with a named `problem`; only an unusable ruleset or
+  unreadable memory rejects. The declaration's doc comment says what `map_json` and
+  `carrying_json` carry.
 - `trace_move_orders` (Tauri) / `trace_move_orders_state` (WASM) / `CoreClient.traceMoveOrders`:
   one `request: TraceMoveOrdersRequest { rulesetJson, rawReport, rememberedJson, unit, ordersDocument,
   mapJson, passagesJson }` → `MoveOrderTraceResponse { path }`. `unit` is a `UnitRef { regionId, unitId, arrivingFrom }`; the core

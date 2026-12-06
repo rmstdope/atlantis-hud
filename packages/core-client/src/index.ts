@@ -24,7 +24,6 @@ export {
 
 import type { Coordinate } from "./generated/Coordinate";
 import type { ReportRegion } from "./generated/ReportRegion";
-import type { SettlementInfo } from "./generated/SettlementInfo";
 import type { ReportParseResult } from "./generated/ReportParseResult";
 import type { GameManifest } from "./generated/GameManifest";
 import type { ParsedReport } from "./generated/ParsedReport";
@@ -41,8 +40,6 @@ import type { Direction } from "./generated/Direction";
 import type { RouteStep } from "./generated/RouteStep";
 import type { MonthLeg } from "./generated/MonthLeg";
 import type { KnownMap } from "./generated/KnownMap";
-import type { RoutePlanResponse } from "./generated/RoutePlanResponse";
-import type { TradeRoute } from "./generated/TradeRoute";
 
 export type OpenedGame = {
   gameFilePath: string;
@@ -373,27 +370,6 @@ export interface CoreAdapter extends CoreQueries {
     unitId: string | null
   ): Promise<CaretCompletions>;
   /**
-   * `mapJson` is the game's own map shape - `{"width":..,"height":..,"wrapX":..,"wrapY":..}` - or
-   * the empty string for a game that never recorded one. It is what lets a route into unexplored
-   * country cross the wrap seam correctly rather than walking off the map; empty leaves the
-   * arithmetic exactly as it was, because a guessed width would put a seam where there is none.
-   *
-   * `carryingJson` is the empty string, or a JSON object of item tag to how many the unit will
-   * hold when it moves (`{"HORS":40}`): the route is planned for the unit as this month's GIVE and
-   * TAKE leave it. Each tag named replaces the report's amount; the rest stay as reported. The
-   * Movement panel passes none; an assistant planning a unit it is about to load passes one
-   * (ah-a97xg.3).
-   */
-  planRoute(
-    rulesetJson: string,
-    rawReport: string,
-    rememberedJson: string,
-    unitId: string,
-    destination: string,
-    mapJson: string,
-    carryingJson: string
-  ): Promise<RoutePlanResponse>;
-  /**
    * Where a unit's written movement order takes it, for the map's route overlay.
    *
    * `ordersDocument` is the **whole** document, not one unit's block: a unit standing aboard a
@@ -402,14 +378,6 @@ export interface CoreAdapter extends CoreQueries {
    * units-in-hex preview alike.
    */
   traceMoveOrders(request: TraceMoveOrdersRequest): Promise<MoveOrderTraceResponse>;
-  knownMap(rawReport: string, rulesetJson: string | null, rememberedJson: string): Promise<KnownMap>;
-  /** Every trade worth making in the map the faction has seen, best first. */
-  tradeRoutes(
-    rulesetJson: string,
-    rawReport: string,
-    rememberedJson: string,
-    mapJson: string
-  ): Promise<TradeRoute[]>;
   loadRegionSightings(
     databasePath: string,
     gameId: string,

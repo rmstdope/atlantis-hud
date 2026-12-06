@@ -63,19 +63,7 @@ export const TAURI_COMMANDS = {
     "raw_report",
     "unit_id"
   ],
-  planRoute: [
-    "plan_route",
-    "ruleset_json",
-    "raw_report",
-    "remembered_json",
-    "unit_id",
-    "destination",
-    "map_json",
-    "carrying_json"
-  ],
   traceMoveOrders: ["trace_move_orders", "request"],
-  knownMap: ["known_map", "raw_report", "ruleset_json", "remembered_json"],
-  tradeRoutes: ["trade_routes", "ruleset_json", "raw_report", "remembered_json", "map_json"],
   loadRegionSightings: ["load_region_sightings", "database_path", "game_id", "faction_id"],
   mergeReport: [
     "merge_report",

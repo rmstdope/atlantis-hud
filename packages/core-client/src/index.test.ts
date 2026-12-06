@@ -208,11 +208,12 @@ describe("core client tauri adapter contract", () => {
     };
 
     const invoke: TauriInvoke = async <T,>(command: string, args?: Record<string, unknown>) => {
-      if (command === "plan_route") {
-        expect(args?.carrying_json).toBe(args?.unit_id === "crewed" ? '{"HORS":4}' : "");
-        return Promise.resolve(
-          (args?.unit_id === "crewed" ? sailPlanPayload : crewRefusalPayload) as T
-        );
+      // A declared query (ah-9j8ss): the one `query` command, the arguments positional.
+      const positional = (args?.args ?? []) as string[];
+      if (command === "query" && args?.name === "plan_route") {
+        const [, , , unitId, , , carryingJson] = positional;
+        expect(carryingJson).toBe(unitId === "crewed" ? '{"HORS":4}' : "");
+        return Promise.resolve((unitId === "crewed" ? sailPlanPayload : crewRefusalPayload) as T);
       }
       throw new Error(`unexpected command ${command}`);
     };
@@ -430,9 +431,8 @@ describe("merging an allied report", () => {
 });
 
 /**
- * The known map crosses the wire as three strings, the same shape `export_map` does. The argument
- * names are pinned generically in `tauriCommands.test.ts`; what is worth pinning here is that
- * `null` passes through unchanged - a `""` there would be a real ruleset to the Rust side, not
+ * The known map is a declared query (ah-9j8ss), crossing as three positional arguments the same
+ * way `export_map` does. What is worth pinning here is that `null` passes through unchanged - a `""` there would be a real ruleset to the Rust side, not
  * "none given".
  */
 describe("known map", () => {
@@ -447,7 +447,7 @@ describe("known map", () => {
 
     await createCoreClient(createTauriAdapter(invoke)).knownMap("report", null, []);
 
-    expect(calls[0]?.args?.ruleset_json).toBeNull();
+    expect(calls[0]).toEqual({ command: "query", args: { name: "known_map", args: ["report", null, "[]"] } });
   });
 });
 

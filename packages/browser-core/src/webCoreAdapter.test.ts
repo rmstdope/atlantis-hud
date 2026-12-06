@@ -3,7 +3,6 @@ import { createWebCoreAdapter, OFF_THREAD_QUERIES, type CoreWasmModule } from ".
 import { QueryWorkerUnavailable } from "./queryWorkerProtocol";
 import { CORE_QUERIES } from "@atlantis/core-client";
 import {
-  aKnownMap,
   aReportHeaderInfo,
   type GameManifest,
   type ManifestEdit,
@@ -18,7 +17,6 @@ import {
   type ReportRegion,
   type ReportUnit,
   type TraceMoveOrdersRequest,
-  type TradeRoute,
   type ValidateOrdersRequest
 } from "@atlantis/core-client";
 import {
@@ -50,29 +48,6 @@ const EMPTY_PARSED_REPORT: ParsedReport = {
   unreadableLines: []
 };
 
-/** A single fixed answer `trade_routes_state` hands back, so a test can assert it passed straight through. */
-const FAKE_TRADE_ROUTES: TradeRoute[] = [
-  {
-    from: { x: 1, y: 1, z: 1 },
-    to: { x: 2, y: 2, z: 1 },
-    outbound: [
-      {
-        tag: "SILK",
-        name: "silk",
-        buyPrice: 60,
-        sellPrice: 300,
-        quantity: 15,
-        margin: 240,
-        buySeenTurn: null,
-        sellSeenTurn: null
-      }
-    ],
-    inbound: [],
-    worth: 3600,
-    turns: { walk: null, ride: null, fly: null }
-  }
-];
-
 /**
  * Stands in for the compiled Rust core.
  *
@@ -97,27 +72,7 @@ function fakeWasm(overrides: Partial<CoreWasmModule> = {}): CoreWasmModule {
       options: [],
       endingCommands: []
     }),
-    known_map_state: (rawReport: string, rulesetJson: string | null, rememberedJson: string) => ({
-      ...aKnownMap({ currentTurn: null }),
-      echoed: { rawReport, rulesetJson, rememberedJson }
-    }),
-    plan_route_state: (
-      rulesetJson: string,
-      rawReport: string,
-      rememberedJson: string,
-      unitId: string,
-      destination: string,
-      mapJson: string,
-      carryingJson: string
-    ) => ({
-      plan: null,
-      problem: { kind: "noKnownRoute" },
-      risk: null,
-      fullyModelled: false,
-      echoed: { rulesetJson, rawReport, rememberedJson, unitId, destination, mapJson, carryingJson }
-    }),
     trace_move_orders_state: (request: TraceMoveOrdersRequest) => ({ path: null, echoed: request }),
-    trade_routes_state: () => FAKE_TRADE_ROUTES,
     prepare_report_import_state: (raw: string, confirmedFactionId: string) => {
       const hasTurn = raw.includes("TURN: 12");
       const factionMatches = raw.includes(`FACTION: ${confirmedFactionId}`);
@@ -1607,51 +1562,6 @@ describe("tracing written movement", () => {
   });
 });
 
-describe("planning a route", () => {
-  /**
-   * Planning is pure, so the adapter has nothing to do but pass the arguments through in the right
-   * order. Getting that order wrong would plan somebody else's move, so it is worth pinning - and
-   * the map shape is pinned with them, because a shape that failed to arrive would draw the wrap
-   * seam wrong with nothing to show for it.
-   */
-  it("passes the request straight to the core, unshuffled", async () => {
-    const adapter = createWebCoreAdapter(fakeWasm(), createMemoryWebStore());
-
-    const answer = (await adapter.planRoute(
-      "{ruleset}",
-      "{report}",
-      "[remembered]",
-      "18642",
-      "1:7,51",
-      '{"width":72,"height":96,"wrapX":true,"wrapY":false}',
-      '{"HORS":4}'
-    )) as unknown as { echoed: Record<string, string> };
-
-    expect(answer.echoed).toEqual({
-      rulesetJson: "{ruleset}",
-      rawReport: "{report}",
-      rememberedJson: "[remembered]",
-      unitId: "18642",
-      destination: "1:7,51",
-      mapJson: '{"width":72,"height":96,"wrapX":true,"wrapY":false}',
-      carryingJson: '{"HORS":4}'
-    });
-  });
-});
-
-describe("finding trade routes", () => {
-  /**
-   * Finding routes is pure, so the adapter has nothing to do but hand back what the core found.
-   */
-  it("resolves to what the core found", async () => {
-    const adapter = createWebCoreAdapter(fakeWasm(), createMemoryWebStore());
-
-    const routes = await adapter.tradeRoutes("{ruleset}", "{report}", "[remembered]", "");
-
-    expect(routes).toEqual(FAKE_TRADE_ROUTES);
-  });
-});
-
 /**
  * Every query the core declares (ah-w83n) goes to the module's one `query` export, by the name
  * `CORE_QUERIES` gives it, with its arguments in order - so a query added to the core needs nothing
@@ -1759,36 +1669,6 @@ describe("the order checks off the main thread", () => {
 
     await expect(adapter.previewOrders({} as never)).rejects.toBe("arguments could not be read");
     expect(mainThreadAsked).toBe(false);
-  });
-});
-
-describe("resolving the known map", () => {
-  /**
-   * Resolution is pure, so the adapter has nothing to do but pass the three arguments through in
-   * the right order.
-   */
-  it("passes the request straight to the core, unshuffled", async () => {
-    const adapter = createWebCoreAdapter(fakeWasm(), createMemoryWebStore());
-
-    const answer = (await adapter.knownMap("{report}", "{ruleset}", "[remembered]")) as unknown as {
-      echoed: Record<string, string | null>;
-    };
-
-    expect(answer.echoed).toEqual({
-      rawReport: "{report}",
-      rulesetJson: "{ruleset}",
-      rememberedJson: "[remembered]"
-    });
-  });
-
-  it("passes a null ruleset through unchanged", async () => {
-    const adapter = createWebCoreAdapter(fakeWasm(), createMemoryWebStore());
-
-    const answer = (await adapter.knownMap("{report}", null, "[]")) as unknown as {
-      echoed: Record<string, string | null>;
-    };
-
-    expect(answer.echoed.rulesetJson).toBeNull();
   });
 });
 
