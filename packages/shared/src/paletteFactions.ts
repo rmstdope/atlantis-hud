@@ -6,7 +6,7 @@
  */
 
 import type { KnownUnitSighting, ParsedReport, ReportUnit } from "@atlantis/core-client";
-import { ATLACLIENT_SOURCE_ID } from "./atlaClientImport";
+import { isReservedMergeSource } from "./reservedMergeSource";
 import { attitudeToward } from "./factionDossier";
 import type { HexKnowledge } from "./hexMapModel";
 
@@ -110,7 +110,7 @@ export function paletteFactions(input: {
     }
   }
   for (const record of input.merged) {
-    if (record.mergedFactionId !== ATLACLIENT_SOURCE_ID) {
+    if (!isReservedMergeSource(record.mergedFactionId)) {
       note(record.mergedFactionId, record.mergedFactionName);
       mergedIds.add(record.mergedFactionId);
     }

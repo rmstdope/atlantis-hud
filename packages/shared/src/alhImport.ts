@@ -26,11 +26,14 @@ export const ALH_LABEL = "Atlantis Little Helper";
 /**
  * Whether this parse is a map exported by ALH: hexes, and no header naming a faction or a turn.
  *
- * Must answer as `is_alh_map` in `crates/core/src/lib.rs` does, which decides the merge. Asked
+ * Must answer as `is_alh_map` in `crates/core/src/lib.rs` does, which decides the merge - so a
+ * header names a faction only with both its id and its name, and a turn only with both its number
+ * and its month, which is what the core's `summarize` requires before it reports either. Asked
  * after our own marker and AtlaClient's stamp, so a file carrying either is that instead.
  */
 export function isAlhMap(report: ParsedReport): boolean {
-  return (
-    report.header.factionId === null && report.header.turnNumber === null && report.regions.length > 0
-  );
+  const { factionId, factionName, turnNumber, month } = report.header;
+  const namesFaction = factionId !== null && factionName !== null;
+  const namesTurn = turnNumber !== null && month !== null;
+  return !namesFaction && !namesTurn && report.regions.length > 0;
 }

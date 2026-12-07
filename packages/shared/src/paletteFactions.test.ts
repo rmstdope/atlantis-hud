@@ -99,6 +99,15 @@ describe("paletteFactions", () => {
     expect(rows.map((row) => row.factionId)).not.toContain(ATLACLIENT_SOURCE_ID);
   });
 
+  it("never lists an Atlantis Little Helper import as a faction (gh-2064)", () => {
+    const rows = paletteFactions({
+      parsed: report(),
+      merged: [{ mergedFactionId: "alh", mergedFactionName: "Atlantis Little Helper" }],
+      hexes: []
+    });
+    expect(rows.map((row) => row.factionId)).not.toContain("alh");
+  });
+
   it("dates a faction known only from memory by its latest sighting", () => {
     const rows = paletteFactions({
       parsed: report(),

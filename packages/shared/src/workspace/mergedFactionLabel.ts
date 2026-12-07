@@ -6,8 +6,7 @@
  * than reading it directly (`packages/shared/src/testing/README.md`, ah-nass).
  */
 
-import { ALH_SOURCE_ID } from "../alhImport";
-import { ATLACLIENT_SOURCE_ID } from "../atlaClientImport";
+import { isReservedMergeSource } from "../reservedMergeSource";
 
 /**
  * The name and its `(id)` suffix, or the name alone.
@@ -20,7 +19,7 @@ export function mergedFactionLabel(record: {
   mergedFactionId: string;
   mergedFactionName: string;
 }): string {
-  return record.mergedFactionId === ATLACLIENT_SOURCE_ID || record.mergedFactionId === ALH_SOURCE_ID
+  return isReservedMergeSource(record.mergedFactionId)
     ? record.mergedFactionName
     : `${record.mergedFactionName} (${record.mergedFactionId})`;
 }
