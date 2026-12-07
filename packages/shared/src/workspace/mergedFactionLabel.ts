@@ -6,6 +6,7 @@
  * than reading it directly (`packages/shared/src/testing/README.md`, ah-nass).
  */
 
+import { ALH_SOURCE_ID } from "../alhImport";
 import { ATLACLIENT_SOURCE_ID } from "../atlaClientImport";
 
 /**
@@ -13,13 +14,13 @@ import { ATLACLIENT_SOURCE_ID } from "../atlaClientImport";
  *
  * A map imported from AtlaClient is filed under a reserved id rather than a faction number - it
  * names no faction - so `AtlaClient, turn 16 (atlaclient)` would show the player a parenthesis
- * that means nothing to them.
+ * that means nothing to them. So is a map imported from Atlantis Little Helper (gh-2064).
  */
 export function mergedFactionLabel(record: {
   mergedFactionId: string;
   mergedFactionName: string;
 }): string {
-  return record.mergedFactionId === ATLACLIENT_SOURCE_ID
+  return record.mergedFactionId === ATLACLIENT_SOURCE_ID || record.mergedFactionId === ALH_SOURCE_ID
     ? record.mergedFactionName
     : `${record.mergedFactionName} (${record.mergedFactionId})`;
 }

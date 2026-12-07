@@ -27,22 +27,29 @@ export type MapExportParagraph = { text: string; dim: boolean };
  * of it, settled with the navigator at Q1 alongside the words themselves.
  */
 export function mapExportPromptParagraphs(pending: PendingMapExport): MapExportParagraph[] {
-  const { fileName, incomingFactionLabel, incomingTurn, newHexes, atlaClient, viewer } = pending;
+  const { fileName, incomingFactionLabel, incomingTurn, newHexes, atlaClient, alh, viewer } = pending;
 
   const from = pending.ownFaction
     ? `your own faction, ${incomingFactionLabel}`
     : incomingFactionLabel;
 
-  const opening =
-    atlaClient === null
+  const opening = alh
+    ? `${fileName} is a map exported from ${incomingFactionLabel}. ${holds(pending)}`
+    : atlaClient === null
       ? `${fileName} is a map export from ${from}, written on turn ${incomingTurn}. ${holds(pending)}`
       : `${fileName} is a map exported from AtlaClient on turn ${incomingTurn}. ${holds(pending)}`;
 
+  // The age line, set dim for the reason given above: an AtlaClient map's spread of stamps, or an
+  // Atlantis Little Helper map's lack of any (gh-2064).
+  const ages = alh
+    ? [{ text: describeUndatedHexes(pending.totalHexes), dim: true }]
+    : atlaClient === null
+      ? []
+      : [{ text: describeAtlaClientAges(atlaClient), dim: true }];
+
   return [
     { text: opening, dim: false },
-    ...(atlaClient === null
-      ? []
-      : [{ text: describeAtlaClientAges(atlaClient), dim: true }]),
+    ...ages,
     {
       text:
         newHexes > 0
@@ -87,6 +94,16 @@ export function describeAtlaClientAges(ages: AtlaClientAges): string {
   }
 
   return `${clauses.join("; ")}.`;
+}
+
+/**
+ * The age line of a map that names no turn at all, which an Atlantis Little Helper map does by
+ * default: its hexes go in as turn 0, the words AtlaClient's undated hexes already use.
+ */
+function describeUndatedHexes(totalHexes: number): string {
+  return totalHexes === 1
+    ? "It does not say when its hex was seen, so it is added as turn 0."
+    : "It does not say when its hexes were seen, so they are added as turn 0.";
 }
 
 /** What the file holds, and how much of it the player does not already have. */

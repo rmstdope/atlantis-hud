@@ -9,6 +9,7 @@
  */
 
 import type { ParsedReport, ReportRegion } from "@atlantis/core-client";
+import { isAlhMap } from "./alhImport";
 import { isAtlaClientMap } from "./atlaClientImport";
 import { isMageSheet } from "./mageSheetImport";
 import { firstLineOf } from "./firstLine";
@@ -56,6 +57,7 @@ export type ReportImportSource =
   | { kind: "report"; report: ParsedReport; text: string }
   | { kind: "mapExport"; report: ParsedReport; text: string }
   | { kind: "atlaClientMap"; report: ParsedReport; text: string }
+  | { kind: "alhMap"; report: ParsedReport; text: string }
   | { kind: "mageSheet"; report: ParsedReport; text: string };
 
 /** The narrowed half of {@link ReportImportSource} that only a map export can be. */
@@ -63,6 +65,9 @@ export type MapExportImportSource = Extract<ReportImportSource, { kind: "mapExpo
 
 /** The narrowed half of {@link ReportImportSource} that only an AtlaClient map can be. */
 export type AtlaClientMapImportSource = Extract<ReportImportSource, { kind: "atlaClientMap" }>;
+
+/** The narrowed half of {@link ReportImportSource} that only an Atlantis Little Helper map can be. */
+export type AlhMapImportSource = Extract<ReportImportSource, { kind: "alhMap" }>;
 
 /** A map export whose three intrinsic questions - faction, turn, hexes - are all answered. */
 export type UsableMapExport = {
@@ -94,6 +99,11 @@ export function classifyReportImport(report: ParsedReport, text: string): Report
   // After our own marker, so a file carrying both is ours - the same order `plan_merge` uses.
   if (isAtlaClientMap(text)) {
     return { kind: "atlaClientMap", report, text };
+  }
+  // Last of the maps: it has no marker of its own, only the header it lacks (gh-2064) - the same
+  // order `plan_merge` uses.
+  if (isAlhMap(report)) {
+    return { kind: "alhMap", report, text };
   }
   return { kind: "report", report, text };
 }

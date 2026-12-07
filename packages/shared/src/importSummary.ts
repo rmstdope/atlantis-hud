@@ -11,6 +11,7 @@
  */
 
 import type { BatchSkip, BatchStep } from "./reportBatch";
+import { ALH_LABEL } from "./alhImport";
 import { count } from "./plural";
 import { mageSheetBatchLine } from "./mageSheetPrompt";
 
@@ -70,7 +71,12 @@ function lineFor(step: BatchStep): string {
   }
   // The turn a map export names is not what it did: its hexes carry their own ages, so what is
   // worth saying is how many of them the map did not already have.
-  const what = step.source === "atlaClient" ? "AtlaClient map" : "map export";
+  const what =
+    step.source === "atlaClient"
+      ? "AtlaClient map"
+      : step.source === "alh"
+        ? `${ALH_LABEL} map`
+        : "map export";
   return step.hexesAdded === null || step.hexesAdded === 0
     ? `${step.fileName} — ${what}, nothing new to your map`
     : `${step.fileName} — ${what}, ${count(step.hexesAdded, "hex", "hexes")} added`;

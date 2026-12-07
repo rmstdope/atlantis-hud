@@ -1981,6 +1981,33 @@ mod merge_tests {
         assert_eq!(merged[0].merged_faction_name, "AtlaClient, turn 16");
     }
 
+    /// gh-2064: a map exported by Atlantis Little Helper names no faction and no turn, and the
+    /// desktop refused it. It is added, and filed under its own reserved id.
+    #[test]
+    fn an_alh_map_is_added_and_filed_under_the_reserved_source() {
+        let directory = tempdir().expect("a temporary directory");
+        let created = game_with_turn_71(directory.path());
+
+        let result = command_merge_report(
+            &created.database_path,
+            "faction-95",
+            "95",
+            72,
+            atlantis_hud_fixtures::ALH_EXPORT,
+            None,
+            MERGED_AT,
+        )
+        .expect("an ALH map can be added on the desktop");
+
+        assert_eq!(result.merged_faction_id, "alh");
+        assert_eq!(result.merged_faction_name, "Atlantis Little Helper");
+
+        let merged = command_load_merged_reports(&created.database_path, "faction-95", "95", 72)
+            .expect("the record loads");
+        assert_eq!(merged.len(), 1);
+        assert_eq!(merged[0].merged_faction_id, "alh");
+    }
+
     /// A faction's own report is loaded, not merged. Allowing it would write the turn's regions
     /// twice by two different routes, one of which stores no turn at all.
     #[test]

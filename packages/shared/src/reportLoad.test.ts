@@ -564,6 +564,51 @@ describe("routeReport, given a map exported by AtlaClient", () => {
   });
 });
 
+describe("routeReport, given a map exported by Atlantis Little Helper", () => {
+  // What ALH's Export Hexes writes by default: the game's region blocks under no header at all.
+  const headerless = (regions: ReportRegion[] = [aReportRegion()]) =>
+    report({ factionId: null, factionName: null, turnNumber: null, month: null }, regions);
+  const text = "swamp (10,50) in Cebo.\n";
+
+  it("is added to the map rather than refused for naming no faction (gh-2064)", () => {
+    const route = routeReport(
+      report({ turnNumber: 71 }),
+      classifyReportImport(
+        headerless([
+          aReportRegion({ regionId: "1:10,50", coordinate: { x: 10, y: 50, z: 1 } }),
+          aReportRegion({ regionId: "1:26,52", coordinate: { x: 26, y: 52, z: 1 } })
+        ]),
+        text
+      ),
+      "map.0612",
+      new Set(["1:10,50"]),
+      NO_SHEETS
+    );
+
+    if (route.kind !== "mapExport") {
+      throw new Error(`expected a map export route, got ${JSON.stringify(route)}`);
+    }
+    expect(route.pending).toMatchObject({
+      fileName: "map.0612",
+      ownFaction: false,
+      incomingFactionLabel: "Atlantis Little Helper",
+      incomingTurn: 0,
+      totalHexes: 2,
+      newHexes: 1,
+      level: 1,
+      atlaClient: null,
+      alh: true
+    });
+  });
+
+  it("refuses one when there is no map to add it to", () => {
+    expect(routeReport(null, classifyReportImport(headerless(), text), "map.0612", new Set(), NO_SHEETS)).toEqual({
+      kind: "reject",
+      reason: MAP_EXPORT_NEEDS_A_MAP
+    });
+  });
+});
+
 describe("routeReport, given a map export", () => {
   /**
    * The defect this bead exists to stop: a map export of the viewer's own faction and turn would
@@ -692,7 +737,8 @@ describe("routeReport", () => {
 
   it("rejects a report with no faction and says why", () => {
     const viewer = report({ turnNumber: 71 });
-    const incoming = report({ factionId: null, factionName: null, turnNumber: null });
+    // No hexes either: junk. Hexes under no header are an Atlantis Little Helper map (gh-2064).
+    const incoming = report({ factionId: null, factionName: null, turnNumber: null }, []);
 
     expect(
       routeReport(viewer, classifyReportImport(incoming, "junk"), "junk.rep", new Set(), NO_SHEETS)

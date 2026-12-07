@@ -16,4 +16,10 @@ describe("how a merged-reports row names its source", () => {
       })
     ).toBe("AtlaClient, turn 16");
   });
+
+  it("names an Atlantis Little Helper map alone, for the same reason", () => {
+    expect(
+      mergedFactionLabel({ mergedFactionId: "alh", mergedFactionName: "Atlantis Little Helper" })
+    ).toBe("Atlantis Little Helper");
+  });
 });
