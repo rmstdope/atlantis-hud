@@ -49,15 +49,12 @@ const SECTION_LABELS: &[(&str, &str)] = &[
 /// [`SECTION_LABELS`] does not list. The head is never searched: a unit or faction name may well
 /// read `Advanced Carpentry Inc. (13762)`.
 fn unknown_sentence_start(section: &str) -> Option<usize> {
-    section
-        .match_indices(". ")
-        .map(|(at, _)| at)
-        .find(|&at| {
-            section[at + 2..]
-                .chars()
-                .next()
-                .is_some_and(|c| c.is_ascii_uppercase())
-        })
+    section.match_indices(". ").map(|(at, _)| at).find(|&at| {
+        section[at + 2..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_uppercase())
+    })
 }
 
 /// Splits a unit line into its head and whatever labelled sections follow, and says whether any
@@ -77,7 +74,11 @@ fn split_sections(body: &str) -> (String, Vec<(String, String)>, bool) {
     boundaries.sort_unstable_by_key(|(at, _, _)| *at);
 
     let Some(&(first, _, _)) = boundaries.first() else {
-        return (body.trim().trim_end_matches('.').to_string(), Vec::new(), false);
+        return (
+            body.trim().trim_end_matches('.').to_string(),
+            Vec::new(),
+            false,
+        );
     };
 
     let head = body[..first].trim().trim_end_matches('.').to_string();
