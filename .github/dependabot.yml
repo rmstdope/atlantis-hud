@@ -1,13 +1,27 @@
 # Dependabot version updates (ah-9yj4w).
 #
 # Daily, one pull request per dependency: the navigator's choice (2026-11-24), except the React
-# packages (ah-6gn7c) and the @wdio packages (ah-m2l9m), grouped on the npm entry below. Cerebro's
+# packages (ah-6gn7c) and the @wdio packages (ah-m2l9m), grouped on the npm entry below, and the
+# Tauri crates and npm packages, which move together in the tauri multi-ecosystem group (ah-xamb4). Cerebro's
 # dependabot-sweep merges a pull request whose CI passed and files a red one as a bugfix bead
 # (`.cerebro/cerebro/agents/orchestrator.md`, "Dependabot pull requests").
 #
 # The .cerebro/cerebro submodule is deliberately absent: the fleet harness changes how every agent
 # works, so bumping it stays a deliberate act by the navigator.
 version: 2
+
+# `tauri build` refuses a Tauri crate and its npm twin whose major.minor differ (tauri-apps/tauri,
+# crates/tauri-cli/src/info/plugins.rs: tauri with @tauri-apps/api, tauri-plugin-X with
+# @tauri-apps/plugin-X). Moved one ecosystem at a time, every Tauri minor release opened a red
+# native check and a bugfix bead (eight of them, ah-xamb4), so this group carries both sides in one
+# pull request. Its two members are the pattern-limited entries at the end of `updates`; the
+# ordinary npm and cargo entries ignore Tauri minor and major updates, and still take patches,
+# which the check does not compare.
+multi-ecosystem-groups:
+  tauri:
+    schedule:
+      interval: "daily"
+
 updates:
   # The pnpm workspace: package.json, pnpm-workspace.yaml and pnpm-lock.yaml at the root cover
   # apps/* and packages/*.
@@ -43,6 +57,10 @@ updates:
         patterns:
           - "@wdio/*"
         applies-to: security-updates
+    # Tauri minors and majors move only in the tauri multi-ecosystem group, with their crates.
+    ignore:
+      - dependency-name: "@tauri-apps/*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   # The Cargo workspace: Cargo.toml and Cargo.lock at the root cover crates/* and
   # apps/desktop/src-tauri.
@@ -50,6 +68,12 @@ updates:
     directory: "/"
     schedule:
       interval: "daily"
+    # Tauri minors and majors move only in the tauri multi-ecosystem group, with their npm twins.
+    ignore:
+      - dependency-name: "tauri"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "tauri-*"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   # "/" reads .github/workflows; the composite action is named in an entry of its own, each with
   # the singular `directory` key.
@@ -62,3 +86,15 @@ updates:
     directory: "/.github/actions/playwright-browser"
     schedule:
       interval: "daily"
+
+  # The tauri multi-ecosystem group's members: the same directories as the ordinary npm and cargo
+  # entries, limited to the Tauri packages, with the group's schedule instead of their own.
+  - package-ecosystem: "npm"
+    directory: "/"
+    patterns: ["@tauri-apps/*"]
+    multi-ecosystem-group: "tauri"
+
+  - package-ecosystem: "cargo"
+    directory: "/"
+    patterns: ["tauri", "tauri-*"]
+    multi-ecosystem-group: "tauri"
