@@ -6,6 +6,7 @@ import {
   isKeyword,
   keywordCaseChanges,
   keywordJustFinished,
+  keywordsEndedByEnter,
   uppercaseKeywords,
   uppercaseLine,
 } from "./orderCase";
@@ -136,6 +137,39 @@ describe("keywordJustFinished", () => {
 
   it("finds nothing when the caret is mid-word", () => {
     expect(keywordJustFinished("move n", 2, vocabulary, "origins")).toBeNull();
+  });
+});
+
+describe("keywordsEndedByEnter", () => {
+  // ah-el6jv: Enter at the end of an untouched lower-case order shouted only its last word.
+  it("shouts every keyword of an untouched line, not only the one before the caret", () => {
+    expect(keywordsEndedByEnter("@give 0 all silv", 16, vocabulary, "origins")).toEqual([
+      { from: 1, to: 5, insert: "GIVE" },
+      { from: 8, to: 11, insert: "ALL" },
+      { from: 12, to: 16, insert: "SILV" }
+    ]);
+  });
+
+  it("leaves the text after the caret alone, since it moves to the new line", () => {
+    expect(keywordsEndedByEnter("move n", 4, vocabulary, "origins")).toEqual([
+      { from: 0, to: 4, insert: "MOVE" }
+    ]);
+  });
+
+  it("does not shout a word the caret splits", () => {
+    // `study` is a keyword, so only the caret-side filter keeps it unshouted.
+    expect(keywordsEndedByEnter("study", 2, vocabulary, "origins")).toEqual([]);
+  });
+
+  it("asks for nothing on a line already in upper case", () => {
+    expect(keywordsEndedByEnter("GIVE 0 ALL SILV", 15, vocabulary, "origins")).toEqual([]);
+  });
+
+  it("keeps quoted names and comments as written", () => {
+    expect(keywordsEndedByEnter('name unit "move" ; study', 24, vocabulary, "origins")).toEqual([
+      { from: 0, to: 4, insert: "NAME" },
+      { from: 5, to: 9, insert: "UNIT" }
+    ]);
   });
 });
 

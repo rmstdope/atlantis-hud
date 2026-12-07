@@ -213,10 +213,12 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
       const insert = `\n${" ".repeat(depth)}`;
       // A keymap binding dispatches its own transaction, so the editor's `inputHandler` -
       // which shouts the word a space or newline has just finished - never sees this
-      // newline. Shouting here keeps the setting's promise for the word Enter ends, and
-      // in the same transaction, so one Ctrl+Z still hands the line back as it was typed.
+      // newline. Enter ends the line, so it shouts every keyword the line keeps, not only the
+      // word before the caret: an untouched template order otherwise came out half shouted,
+      // `@study OBSE` (ah-el6jv). In the same transaction, so one Ctrl+Z still hands the line
+      // back as it was.
       const line = state.doc.lineAt(from);
-      const finished = latest.current.orders.keywordJustFinished(
+      const shouted = latest.current.orders.keywordsEndedByEnter(
         line.text,
         from - line.from,
         latest.current.vocabulary
@@ -243,17 +245,13 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
         state.update({
           changes: [
             // First: CodeMirror wants ascending, non-overlapping changes, and the leading
-            // whitespace sits ahead of the word the case fix covers.
+            // whitespace sits ahead of the words the case fix covers.
             ...(reindent ? [reindent] : []),
-            ...(finished
-              ? [
-                  {
-                    from: line.from + finished.from,
-                    to: line.from + finished.to,
-                    insert: finished.upper
-                  }
-                ]
-              : []),
+            ...shouted.map((change) => ({
+              from: line.from + change.from,
+              to: line.from + change.to,
+              insert: change.insert
+            })),
             { from, to, insert }
           ],
           // `from` is a position in the *old* document and a dedent deletes characters
@@ -289,17 +287,26 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
               return false;
             }
             const line = editor.state.doc.lineAt(from);
-            const found = latest.current.orders.keywordJustFinished(
-              line.text,
-              from - line.from,
-              latest.current.vocabulary
-            );
-            if (!found) {
+            const at = from - line.from;
+            const { vocabulary } = latest.current;
+            // A newline ends the line, so it shouts every keyword the line keeps, as Enter does
+            // (`orderEnter`, ah-el6jv); a space ends only the word before it.
+            const found =
+              inserted === "\n"
+                ? latest.current.orders.keywordsEndedByEnter(line.text, at, vocabulary)
+                : [latest.current.orders.keywordJustFinished(line.text, at, vocabulary)].flatMap(
+                    (word) => (word ? [{ from: word.from, to: word.to, insert: word.upper }] : [])
+                  );
+            if (found.length === 0) {
               return false;
             }
             editor.dispatch({
               changes: [
-                { from: line.from + found.from, to: line.from + found.to, insert: found.upper },
+                ...found.map((change) => ({
+                  from: line.from + change.from,
+                  to: line.from + change.to,
+                  insert: change.insert
+                })),
                 { from, to: from, insert: inserted }
               ],
               selection: { anchor: from + inserted.length }

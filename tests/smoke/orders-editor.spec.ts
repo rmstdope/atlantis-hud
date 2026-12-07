@@ -611,6 +611,33 @@ test("with Order OCD on, selecting a unit leaves its untouched orders exactly as
   await expect(page.getByTestId("orders-status-save")).not.toContainText("unsaved changes");
 });
 
+/**
+ * ah-el6jv: Enter at the end of an untouched order used to shout only its last word, the one the
+ * caret sat after - `@study obse` became `@study OBSE`. Enter ends the line, so it tidies the whole
+ * of what it leaves behind, as it already does that line's indent.
+ */
+test("with Order OCD on, Enter at the end of an untouched order tidies the whole line", async ({
+  page
+}) => {
+  await loadReport(page, "Untouched Enter smoke");
+  await enableOrderOcd(page);
+  await vocabularyHasArrived(page);
+  await selectHex(page, "1:7,53");
+  await selectUnit(page, OWN_UNIT);
+  await expectOrders(page, /^@claim 50\n@study obse\n?$/);
+
+  // On an order line: a click below the last order lands on the empty line, from where go-to-end
+  // rightly goes on to the document's end (ah-3vdep).
+  await ordersInput(page).locator(".cm-line").first().click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+
+  await expectOrders(page, /^@claim 50\n@STUDY OBSE\n\n?$/);
+  // One press hands the line back as it was: the tidy and the newline are one step.
+  await ordersInput(page).press("ControlOrMeta+z");
+  await expectOrders(page, /^@claim 50\n@study obse\n?$/);
+});
+
 test("orders written before the setting was on are left as written when opened after a reload", async ({
   page
 }) => {
