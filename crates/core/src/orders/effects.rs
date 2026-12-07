@@ -3061,8 +3061,6 @@ enum TransportTargetOutcome {
     Refused(TransportTargetReason),
 }
 
-/// One `TRANSPORT`/`DISTRIBUTE` order, held until the month's other orders have been worked out
-/// (`ah-bxgs`).
 /// [`super::semantics::ShipmentDraw`] with each sharer resolved to its row (`ah-653s5`).
 #[derive(Debug, Clone)]
 struct LedgerDraw {
@@ -3076,6 +3074,8 @@ impl LedgerDraw {
     }
 }
 
+/// One `TRANSPORT`/`DISTRIBUTE` order, held until the month's other orders have been worked out
+/// (`ah-bxgs`).
 struct PendingTransport {
     /// TRANSPORT or DISTRIBUTE, which `CheckTransportOrders` checks differently (`ah-g4bz`).
     order: super::transport::ShipmentOrder,
