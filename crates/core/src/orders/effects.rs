@@ -4766,6 +4766,10 @@ impl Working {
                         }
                     }
                 }
+                // A sharer holding less here than the ledger drew is the two walks' stocks
+                // disagreeing, not a rule this walk decides: the loan is cut to what the row
+                // holds and the sender does not make up the gap, so the shortfall shows on the
+                // sent figure rather than being papered over (`ah-653s5`).
                 let draws = self.take_draws(&mut allowance, lent, &tag);
                 let moved = own + draws.iter().map(|(_, take)| take).sum::<i64>();
                 sent[pending.sender].push((
