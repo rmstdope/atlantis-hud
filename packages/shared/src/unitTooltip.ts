@@ -1,4 +1,4 @@
-import type { ReportUnit, UnitSilver } from "@atlantis/core-client";
+import type { ReportUnit, TransportTargetIssue, UnitSilver } from "@atlantis/core-client";
 import { mergedFromOf } from "./mergedFrom";
 import { withoutSilver } from "./silverTag";
 import { silverNoteLines } from "./silverVocabulary";
@@ -80,10 +80,16 @@ export function summariseUnit(
    */
   dissolving: { into: string | null } | null = null,
   /** Whether this unit's hex carries a silver shortfall naming no unit (`ah-5znb`). */
-  hexShort = false
+  hexShort = false,
+  /**
+   * The unit preview's `TRANSPORT`/`DISTRIBUTE` issues for this row, whose refusals the silver note
+   * states as the Silver popup does (`ah-kjy47`).
+   */
+  shipments: readonly TransportTargetIssue[] = []
 ): UnitSummary {
   return {
-    silver: silver === null ? null : summariseSilver(unit, silver, warned, countUpkeep, hexShort),
+    silver:
+      silver === null ? null : summariseSilver(unit, silver, warned, countUpkeep, hexShort, shipments),
     note: dissolving
       ? dissolving.into === null
         ? "Gains no recruits, so the game dissolves it. No unit of yours is shown in this hex for its goods to revert to."
@@ -184,7 +190,8 @@ function summariseSilver(
   silver: UnitSilver,
   warned: boolean,
   countUpkeep: boolean,
-  hexShort: boolean
+  hexShort: boolean,
+  shipments: readonly TransportTargetIssue[]
 ): SilverSummary {
   const end = countUpkeep ? shownEnd(silver) : silver.atMonthEnd;
   // A term this unit's own broken line lost reads the agreed words; every other doubt keeps the
@@ -215,7 +222,7 @@ function summariseSilver(
     }
   ];
 
-  return { rows, note: silverNote(unit, silver, warned, countUpkeep, hexShort) };
+  return { rows, note: silverNote(unit, silver, warned, countUpkeep, hexShort, shipments) };
 }
 
 /**
@@ -274,11 +281,20 @@ function silverNote(
   silver: UnitSilver,
   warned: boolean,
   countUpkeep: boolean,
-  hexShort: boolean
+  hexShort: boolean,
+  shipments: readonly TransportTargetIssue[]
 ): string | null {
   // The Was lent for upkeep row already says what faction-mates paid, so the "upkeep was paid by"
   // sentence leaves that part out, as the silver cell's hover does (`ah-2zku`, `ah-kv6c`).
   const upkeepLinesDrawn = countUpkeep && silver.sharedSilverCovered > 0;
-  const lines = silverNoteLines({ unit, silver, warned, countUpkeep, hexShort, upkeepLinesDrawn });
+  const lines = silverNoteLines({
+    unit,
+    silver,
+    warned,
+    countUpkeep,
+    hexShort,
+    upkeepLinesDrawn,
+    shipments
+  });
   return lines.length > 0 ? lines.join("\n") : null;
 }

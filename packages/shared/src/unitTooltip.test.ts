@@ -1,4 +1,4 @@
-import type { ReportUnit, UnitSilver } from "@atlantis/core-client";
+import type { ReportUnit, TransportTargetIssue, UnitSilver } from "@atlantis/core-client";
 import { aReportUnit, aUnitSilver } from "@atlantis/core-client";
 import { describe, expect, it } from "vitest";
 import {
@@ -1897,6 +1897,8 @@ describe("no note can be shadowed by another (ah-x36v)", () => {
       castMadeNamed: "2 amulets of protection",
       castWanted: 3,
       castCappedBy: "silver",
+      // `ah-kjy47`: a capped study, now a note like every other.
+      noStudyFee: { skillName: "combat", ceilingLevel: 5, limitingRaces: [] },
       // `ah-7ale.5`: both shipping causes at once, tested against every other note.
       shippingDistanceUnknown: true,
       shippingTargetUnshown: true,
@@ -1918,6 +1920,21 @@ describe("no note can be shadowed by another (ah-x36v)", () => {
     });
 
   const unit = aReportUnit({ men: 6, items: [{ tag: "GRAI", name: "grain", amount: 4 }] });
+  // A silver TRANSPORT the core marks refused (`ah-kjy47`).
+  const shipments: TransportTargetIssue[] = [
+    {
+      to: "1162",
+      amount: 100,
+      tag: "SILV",
+      reason: "notQuartermaster",
+      orderIndex: 0,
+      reach: null,
+      toUnshown: false,
+      unsettled: false,
+      sentence: "Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.",
+      silverWorking: "refused"
+    }
+  ];
 
   it.each(DOUBTS)("every note appears when every fact is true (%s)", (doubt) => {
     const silver = everything(doubt);
@@ -1927,19 +1944,22 @@ describe("no note can be shadowed by another (ah-x36v)", () => {
       silver,
       warned: false,
       countUpkeep: true,
-      upkeepLinesDrawn: silver.sharedSilverCovered > 0
+      upkeepLinesDrawn: silver.sharedSilverCovered > 0,
+      shipments
     };
     const expected = SILVER_NOTES.filter((note) => note.when(facts)).map((note) => note.say(facts));
 
     // A case that exercises only a handful of notes would prove nothing about the rest.
     expect(expected.length).toBeGreaterThan(10);
-    expect(summariseUnit(unit, silver, false, true).silver?.note).toBe(expected.join("\n"));
+    expect(summariseUnit(unit, silver, false, true, null, false, shipments).silver?.note).toBe(
+      expected.join("\n")
+    );
   });
 
   it("leaves no note unreachable but the two that read a silence", () => {
     const appeared = new Set(
       DOUBTS.flatMap((doubt) => {
-        const facts = { unit, silver: everything(doubt), warned: false, countUpkeep: true };
+        const facts = { unit, silver: everything(doubt), warned: false, countUpkeep: true, shipments };
         return SILVER_NOTES.filter((note) => note.when(facts)).map((note) => note.id);
       })
     );
@@ -1979,5 +1999,64 @@ describe("a dissolving unit's note", () => {
 
   it("is absent on an ordinary unit", () => {
     expect(summariseUnit(unit()).note).toBeUndefined();
+  });
+});
+
+// ah-kjy47: every silver surface renders its notes from `silverVocabulary`, so the whole-unit
+// tooltip says what the Silver cell's popup says about a refused silver TRANSPORT and a capped
+// study - before, the popup appended both after the shared notes and the tooltip never saw them.
+describe("the tooltip's silver note says what the Silver popup says", () => {
+  const refused = (overrides: Partial<TransportTargetIssue> = {}): TransportTargetIssue => ({
+    to: "1162",
+    amount: 100,
+    tag: "SILV",
+    reason: "notQuartermaster",
+    orderIndex: 0,
+    reach: null,
+    toUnshown: false,
+    unsettled: false,
+    sentence: "Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.",
+    silverWorking: "refused",
+    ...overrides
+  });
+  const silver = aUnitSilver({ held: 500, atMonthEnd: 500 });
+  const note = (shipments: readonly TransportTargetIssue[], held = silver): string | null =>
+    summariseUnit(unit(), held, false, false, null, false, shipments).silver!.note;
+
+  it("states each refusal the core marks, in document order", () => {
+    const later = refused({
+      to: "1163",
+      orderIndex: 1,
+      sentence: "Unit 1163 does not own a Caravanserai, so 5 SILV stay with this unit."
+    });
+    expect(note([later, refused()])?.split("\n")).toEqual(
+      expect.arrayContaining([
+        "Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.",
+        "Unit 1163 does not own a Caravanserai, so 5 SILV stay with this unit."
+      ])
+    );
+    const lines = note([later, refused()])!.split("\n");
+    expect(lines.indexOf("Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.")).toBeLessThan(
+      lines.indexOf("Unit 1163 does not own a Caravanserai, so 5 SILV stay with this unit.")
+    );
+  });
+
+  it("says nothing of an issue the core does not mark refused", () => {
+    const unmarked = refused({ unsettled: true });
+    delete unmarked.silverWorking;
+    expect(note([unmarked]) ?? "").not.toContain("1162");
+    expect(note([refused({ silverWorking: "uncounted" })]) ?? "").not.toContain("1162");
+    expect(note([]) ?? "").not.toContain("1162");
+  });
+
+  it("says why a capped study costs nothing", () => {
+    const capped = aUnitSilver({
+      held: 500,
+      atMonthEnd: 500,
+      noStudyFee: { skillName: "combat", ceilingLevel: 5, limitingRaces: [] }
+    });
+    expect(note([], capped)).toContain(
+      "No study fee: combat stops at level 5 for this unit, so this month costs nothing."
+    );
   });
 });

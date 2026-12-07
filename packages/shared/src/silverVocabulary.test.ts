@@ -1019,7 +1019,11 @@ describe("the silver notes' reachability (ah-hvt8, ah-x36v)", () => {
       "Taking a whole class of another unit's items cannot be followed, so this unit's month has no total.",
     "given-to-nobody": "Includes 10 given away to nobody.",
     withdrawing: "This unit's withdrawal is paid from the faction's unclaimed silver.",
-    "nothing-moves-silver": "Nothing this unit is ordered to do moves silver."
+    "nothing-moves-silver": "Nothing this unit is ordered to do moves silver.",
+    // Moved here from the cell popup, where they were appended after every note and so never
+    // reached the whole-unit tooltip (`ah-kjy47`); the words are the popup's own.
+    "transport-refused": "Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.",
+    "no-study-fee": "No study fee: combat stops at level 5 for this unit, so this month costs nothing."
   };
 
   it("has an expected sentence recorded for every note, and no more", () => {

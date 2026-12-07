@@ -1,4 +1,4 @@
-import type { ReportUnit, UnitSilver } from "@atlantis/core-client";
+import type { ReportUnit, TransportTargetIssue, UnitSilver } from "@atlantis/core-client";
 import { useSettingsStore } from "../settingsStore";
 import { battleSkillGroups, battleSkillSource } from "../battleSkillPresentation";
 import type { DerivedSkill } from "../battleSkills";
@@ -19,7 +19,8 @@ export function UnitTooltip({
   warned = false,
   hexShort = false,
   derivedSkills = [],
-  dissolving = null
+  dissolving = null,
+  shipments = []
 }: {
   unit: ReportUnit;
   at: Point;
@@ -40,10 +41,15 @@ export function UnitTooltip({
    * where the hex shows no own unit of ours (`ah-ty3s.3`).
    */
   dissolving?: { into: string | null } | null;
+  /**
+   * This row's `TRANSPORT`/`DISTRIBUTE` issues from the unit preview, whose refusals the silver
+   * note states as the Silver popup does (`ah-kjy47`).
+   */
+  shipments?: readonly TransportTargetIssue[];
 }) {
   // The Silver column's upkeep setting also decides the hover's fifth row (`ah-1wcw.4`).
   const countUpkeep = useSettingsStore((state) => state.countUpkeep);
-  const summary = summariseUnit(unit, silver, warned, countUpkeep, dissolving, hexShort);
+  const summary = summariseUnit(unit, silver, warned, countUpkeep, dissolving, hexShort, shipments);
   const groups = derivedSkills.length > 0 ? battleSkillGroups(derivedSkills) : [];
 
   return (

@@ -2246,6 +2246,7 @@ function HoveredPopup({
         hexShort={hexShort}
         derivedSkills={derivedSkillsFor(derivedSkills, unit)}
         dissolving={dissolving ? { into: unit.dissolvesInto ?? null } : null}
+        shipments={unit.transportTargetIssues ?? []}
       />
     );
   }
