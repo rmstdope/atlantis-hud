@@ -36,7 +36,7 @@ import { buildMagicTree, studyPlannerTree } from "../magicTree";
 import { NO_TEACHING_RULE } from "../teachingPermission";
 import type { StudyPlannerInputs } from "./assistantStudyPlans";
 import type { RulesReference } from "./rulesReference";
-import { ASSISTANT_TOOLS, answerToolCall, readyArmies, type AssistantHost, type AssistantTurn } from "./assistantTools";
+import { ASSISTANT_TOOL_FAMILIES, ASSISTANT_TOOLS, answerToolCall, readyArmies, type AssistantHost, type AssistantTurn } from "./assistantTools";
 
 const DOCUMENT = [
   "#atlantis 3",
@@ -391,6 +391,28 @@ function json(text: string): any {
 }
 
 describe("the assistant's tool list", () => {
+  it("is the registered families' tools, each tool in exactly one family", () => {
+    const owners = new Map<string, number>();
+    for (const family of ASSISTANT_TOOL_FAMILIES) {
+      for (const tool of family.tools) {
+        owners.set(tool.name, (owners.get(tool.name) ?? 0) + 1);
+      }
+    }
+
+    expect(ASSISTANT_TOOLS).toEqual(ASSISTANT_TOOL_FAMILIES.flatMap((family) => family.tools));
+    expect([...owners.values()].every((count) => count === 1)).toBe(true);
+  });
+
+  it("answers only a family's own no-turn tools while no turn is open", async () => {
+    const { host } = aHost(null);
+    const withoutTurn = new Set(ASSISTANT_TOOL_FAMILIES.flatMap((family): string[] => Object.keys(family.withoutTurn ?? {})));
+
+    expect([...withoutTurn]).toEqual(["fetch_report"]);
+    for (const tool of ASSISTANT_TOOLS.filter((one) => !withoutTurn.has(one.name))) {
+      expect((await call(host, tool.name)).text).toContain("No turn is open");
+    }
+  });
+
   it("declares every tool with a description and an object schema", () => {
     const names = ASSISTANT_TOOLS.map((tool) => tool.name);
 
