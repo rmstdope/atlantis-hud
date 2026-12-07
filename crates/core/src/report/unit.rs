@@ -23,10 +23,12 @@ use super::scan::{
 /// `- Advanced Carpentry Inc. (13762), ...`, whose full stop is not a sentence end at all.
 ///
 /// The set is every sentence `unit.cpp` can write after the items (`Unit::WriteReport`,
-/// `Unit::MageReport`, `Unit::ReadyItem`, `Unit::StudyableSkills`). One it lacks is not dropped:
-/// it sticks to the section before it and spoils that section's last entry, which is how
-/// `Ready weapons` - the plural `Unit::ReadyItem` writes for more than one weapon - cost a unit
-/// its last skill (ah-vcdoj). `Has visited` is the one label written without a colon.
+/// `Unit::MageReport`, `Unit::ReadyItem`, `Unit::StudyableSkills`). One it lacks used to stick to
+/// the section before it and spoil that section's last entry, which is how `Ready weapons` - the
+/// plural `Unit::ReadyItem` writes for more than one weapon - cost a unit its last skill
+/// (ah-vcdoj). Now [`unknown_sentence_start`] cuts such a sentence off a section and the unit is
+/// read as partial, so the next unlisted label shows as a notice rather than a missing skill
+/// (ah-qz8y5). `Has visited` is the one label written without a colon.
 const SECTION_LABELS: &[(&str, &str)] = &[
     ("Weight", ":"),
     ("Capacity", ":"),
@@ -40,8 +42,25 @@ const SECTION_LABELS: &[(&str, &str)] = &[
     ("Has visited", " "),
 ];
 
-/// Splits a unit line into its head and whatever labelled sections follow.
-fn split_sections(body: &str) -> (String, Vec<(String, String)>) {
+/// Where an engine sentence begins inside a section's text: a `". "` and then a capital letter.
+///
+/// No section's contents hold that shape - skill and spell names are lower case, the rest are
+/// numbers, and the region names after `Has visited` are joined by `, ` and ` and `, never by
+/// `". "` (`unit.cpp`, `Unit::WriteReport`) - so one found there is a sentence
+/// [`SECTION_LABELS`] does not list. The head is never searched: a unit or faction name may well
+/// read `Advanced Carpentry Inc. (13762)`.
+fn unknown_sentence_start(section: &str) -> Option<usize> {
+    section.match_indices(". ").map(|(at, _)| at).find(|&at| {
+        section[at + 2..]
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_uppercase())
+    })
+}
+
+/// Splits a unit line into its head and whatever labelled sections follow, and says whether any
+/// section carried a sentence it had to cut off (see [`unknown_sentence_start`]).
+fn split_sections(body: &str) -> (String, Vec<(String, String)>, bool) {
     // Every position where a known label begins a new section.
     let mut boundaries: Vec<(usize, &str, &str)> = Vec::new();
     for &(label, separator) in SECTION_LABELS {
@@ -56,12 +75,17 @@ fn split_sections(body: &str) -> (String, Vec<(String, String)>) {
     boundaries.sort_unstable_by_key(|(at, _, _)| *at);
 
     let Some(&(first, _, _)) = boundaries.first() else {
-        return (body.trim().trim_end_matches('.').to_string(), Vec::new());
+        return (
+            body.trim().trim_end_matches('.').to_string(),
+            Vec::new(),
+            false,
+        );
     };
 
     let head = body[..first].trim().trim_end_matches('.').to_string();
 
     let mut sections = Vec::new();
+    let mut cut_unknown = false;
     for (position, &(at, label, separator)) in boundaries.iter().enumerate() {
         let value_start = at + ". ".len() + label.len() + separator.len();
         let value_end = boundaries
@@ -70,16 +94,18 @@ fn split_sections(body: &str) -> (String, Vec<(String, String)>) {
         if value_start > value_end || value_start > body.len() {
             continue;
         }
+        let mut value = &body[value_start..value_end];
+        if let Some(cut) = unknown_sentence_start(value) {
+            value = &value[..cut];
+            cut_unknown = true;
+        }
         sections.push((
             label.to_string(),
-            body[value_start..value_end]
-                .trim()
-                .trim_end_matches('.')
-                .to_string(),
+            value.trim().trim_end_matches('.').to_string(),
         ));
     }
 
-    (head, sections)
+    (head, sections, cut_unknown)
 }
 
 /// The unit line with the unit's description, if it has one, cut off - and the description.
@@ -136,10 +162,11 @@ pub fn parse_unit(
         .unwrap_or(body);
 
     let (without_description, description) = split_description(without_marker);
-    let (head, sections) = split_sections(without_description);
+    let (head, sections, cut_unknown) = split_sections(without_description);
     let (name, unit_id, mut rest) = split_leading_id(&head)?;
 
-    let mut bad_field = false;
+    // A sentence cut off a section was not read, so the unit was not read completely either.
+    let mut bad_field = cut_unknown;
     let mut unit = ReportUnit {
         unit_id,
         name,
@@ -897,5 +924,49 @@ mod tests {
             assert_eq!(unit.description.as_deref(), description, "{line}");
             assert_eq!(unit.read, UnitRead::Complete, "{line}");
         }
+    }
+
+    /// `ah-qz8y5`: a sentence the engine starts writing tomorrow, and SECTION_LABELS does not list,
+    /// must neither cost the section before it its last entry nor go unnoticed.
+    #[test]
+    fn an_unknown_sentence_keeps_every_entry_before_it_and_is_reported() {
+        let unit = parse_unit(
+            "* Scout (1234), Borg (73), leader [LEAD]. Weight: 10. Capacity: 0/0/15/0. \
+             Skills: combat [COMB] 1 (30), stealth [STEA] 2 (90). Favourite colour: blue.",
+            true,
+            "1:1,1",
+            None,
+        )
+        .expect("unit should parse");
+        let tags: Vec<&str> = unit.skills.iter().map(|skill| skill.tag.as_str()).collect();
+        assert_eq!(tags, ["COMB", "STEA"]);
+        assert_eq!(unit.read, UnitRead::Partial);
+    }
+
+    #[test]
+    fn an_unknown_sentence_after_can_study_or_a_combat_spell_is_reported_too() {
+        let study = parse_unit(
+            "* Mage (1234), Borg (73), leader [LEAD]. Skills: fire [FIRE] 1 (30). \
+             Can Study: fire [FIRE], force [FORC]. Favourite colour: blue.",
+            true,
+            "1:1,1",
+            None,
+        )
+        .expect("unit should parse");
+        let tags: Vec<&str> = study.can_study.iter().map(|s| s.tag.as_str()).collect();
+        assert_eq!(tags, ["FIRE", "FORC"]);
+        assert_eq!(study.read, UnitRead::Partial);
+
+        let spell = parse_unit(
+            "* Mage (1234), Borg (73), leader [LEAD]. Skills: fire [FIRE] 1 (30). \
+             Combat spell: fire [FIRE]. Favourite colour: blue; a note.",
+            true,
+            "1:1,1",
+            None,
+        )
+        .expect("unit should parse");
+        assert_eq!(spell.combat_spell.map(|s| s.tag).as_deref(), Some("FIRE"));
+        assert_eq!(spell.description.as_deref(), Some("a note"));
+        assert_eq!(spell.read, UnitRead::Partial);
     }
 }
