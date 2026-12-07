@@ -7316,6 +7316,12 @@ struct Ledger<'a> {
     /// (`../Atlantis runorders.cpp`, `RunTransportOrders`), so the line moves nothing; an exact
     /// amount would draw on these. Read by [`check_transport_all_left_to_sharers`].
     all_left_to_sharers: BTreeMap<(String, usize), i64>,
+    /// What each exact-amount shipment of goods other than silver draws on its sender's sharers as
+    /// its sub-phase runs, keyed by sender and 1-based document line (`ah-653s5`). **The one
+    /// answer to who lends a shipment what**: the bill below, the delivery, the goods a refused
+    /// fee leaves on the sender, and the ITEMS preview ([`UnitItemEffects::shipment_draws`]) all
+    /// read it, so no second walk works it out. Written by [`record_shipment_draw`].
+    shipment_draws: BTreeMap<(String, usize), ShipmentDraw>,
     /// Which of the two unmeasurable causes each of this hex's units met, by unit number
     /// (`ah-7ale.5`). Not gated on the Transport warning: it is what makes the month read `?`, and
     /// no figure may claim to be certain when it is not.
@@ -8007,6 +8013,7 @@ fn ledger_for_reaching<'a>(
         cut_shipments: Vec::new(),
         unshipped_silver: BTreeMap::new(),
         nothing_to_ship: BTreeSet::new(),
+        shipment_draws: BTreeMap::new(),
         all_left_to_sharers: BTreeMap::new(),
         shipping_unmeasured: BTreeMap::new(),
         sold: BTreeMap::new(),
@@ -8950,6 +8957,13 @@ pub(crate) fn item_effects(
                 .nothing_to_ship
                 .push(i64::try_from(*line).unwrap_or(i64::MAX));
         }
+        for ((unit_id, line), draw) in &ledger.shipment_draws {
+            result
+                .entry(unit_key(&hex.region.region_id, unit_id))
+                .or_default()
+                .shipment_draws
+                .insert(i64::try_from(*line).unwrap_or(i64::MAX), draw.clone());
+        }
         // A silver shipment refused for want of silver keeps its silver in the preview too
         // (`ah-0aqx`).
         for refused in ledger.cut_shipments.iter().filter(|cut| cut.refused) {
@@ -9068,6 +9082,18 @@ pub(crate) fn item_effects(
     result
 }
 
+/// What one exact-amount shipment of goods draws on its sender's sharers (`ah-653s5`): the
+/// catalogue tag, and what each sharer makes up, by unit id in report order - the engine's
+/// `Unit::ConsumeShared`, which spends the sender's own stock first (../Atlantis `runorders.cpp`,
+/// `RunTransportOrders`; `rules/share`). Recorded whether or not the shipment goes: a refused one
+/// still names the goods it would have moved, and one refused for its fee leaves these on the
+/// sender.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct ShipmentDraw {
+    pub tag: String,
+    pub sharers: Vec<(String, i64)>,
+}
+
 /// One unit's share of [`item_effects`]'s answer - what its `BUY`, `SELL`, `WITHDRAW`, `PRODUCE`,
 /// `BUILD` and `CAST` orders move (`ah-agbm`). Its `GIVE` and `TAKE` are not here (`ah-3mwm`).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -9100,6 +9126,10 @@ pub(crate) struct UnitItemEffects {
     /// the item as they run ([`Ledger::nothing_to_ship`], `ah-19f7`): the hover reads them as moving
     /// nothing, as the order's warning does.
     pub nothing_to_ship: Vec<i64>,
+    /// What each of this unit's exact-amount shipments of goods draws on its sharers, by 1-based
+    /// document line ([`Ledger::shipment_draws`], `ah-653s5`): the preview applies it rather than
+    /// working the draw out again, so the two walks cannot disagree about who lent what.
+    pub shipment_draws: BTreeMap<i64, ShipmentDraw>,
     /// The food maintenance eats off this unit, whoever's upkeep it paid (`ah-q490`). Apart from
     /// `moved` because it is applied last: `rules/sequenceofevents` assesses maintenance after
     /// every `TRANSPORT`, which the preview applies after `moved`.
@@ -27435,6 +27465,19 @@ fn shipping_bills(
                 received_earlier,
                 &shipped,
             );
+            record_shipment_draw(
+                ledger,
+                hex,
+                ordered,
+                ruleset,
+                &judged,
+                sub_phase,
+                &name,
+                text,
+                amount,
+                received_earlier,
+                &shipped,
+            );
             // `target_facts` has an entry for every unit in every region of the report, so an
             // absent entry is exactly "the report does not show this unit at all" - narrower than
             // `Acceptance::EligibilityUnknown`, whose other cause is a foreign unit the report does
@@ -27541,18 +27584,20 @@ fn shipping_bills(
             };
             let can_have = held + lenders.iter().map(|(_, left)| left).sum::<i64>();
             // Goods other than silver are cut to, and spent from, the same `GetSharedNum`: the
-            // sender's own first, then its sharers' in report order (`ah-w61rl`). Drawn on their
-            // stock as this shipment runs, so a sharer's goods move once in the sub-phase.
-            let goods_lenders =
-                goods_lenders(ledger, hex, &name, &tag, amount, received_earlier, &shipped);
+            // sender's own first, then its sharers' in report order (`ah-w61rl`). What they lend
+            // is [`Ledger::shipment_draws`]' record, the one the ITEMS preview applies (`ah-653s5`).
+            let goods_drawn = ledger
+                .shipment_draws
+                .get(&(name.sender.clone(), name.line))
+                .map(|draw| draw.sharers.clone())
+                .unwrap_or_default();
             let quantity = match asked {
                 Some(asked) => asked.clamp(0, can_have),
                 None => super::transfers::quantity_moved(
                     amount,
-                    held + goods_lenders.iter().map(|(_, left)| left).sum::<i64>(),
+                    held + goods_drawn.iter().map(|(_, lent)| lent).sum::<i64>(),
                 ),
             };
-            let goods_drawn = draws_on_sharers(&goods_lenders, quantity - held);
             let mut draws = draws_on_sharers(&lenders, quantity - held);
             if let Some(asked) = asked {
                 if let Some(&check) = ledger.silver_at_transport_check.get(sender) {
@@ -27903,6 +27948,55 @@ fn record_all_left_to_sharers(
             .all_left_to_sharers
             .insert((name.sender.clone(), name.line), held_by_sharers);
     }
+}
+
+/// [`Ledger::shipment_draws`] for one exact-amount line of goods in its own sub-phase (`ah-653s5`):
+/// the sender's own stock as the line runs ([`Ledger::stock_as_shipment_runs`]) first, and what it
+/// lacks of the ordered amount drawn on its sharers' as they stand then ([`goods_lenders`]), in
+/// report order - the engine's `GetSharedNum` and `ConsumeShared` (../Atlantis `runorders.cpp`,
+/// `RunTransportOrders`; `rules/share`; `ah-w61rl`). Recorded before the line is judged further,
+/// so the bill, the delivery and the preview all read this one draw; a line no sharer lends to
+/// records nothing.
+#[allow(clippy::too_many_arguments)]
+fn record_shipment_draw(
+    ledger: &mut Ledger<'_>,
+    hex: &Hex<'_>,
+    ordered: &Ordered<'_>,
+    ruleset: Option<&Ruleset>,
+    judged: &super::transport::Judged,
+    sub_phase: super::transport::ShipmentPhase,
+    name: &ShipmentName,
+    text: &str,
+    amount: &Amount,
+    received_earlier: &BTreeMap<(String, String), i64>,
+    shipped: &ShippedThisPhase,
+) {
+    if judged.phase != sub_phase || !matches!(amount, Amount::Exact(_)) {
+        return;
+    }
+    let Some(entry) = ruleset.and_then(|rules| {
+        resolve_item(text, hex, ordered, ruleset).and_then(|tag| rules.find_item(&tag))
+    }) else {
+        return;
+    };
+    let tag = entry.tag.to_ascii_uppercase();
+    let lenders = goods_lenders(ledger, hex, name, &tag, amount, received_earlier, shipped);
+    if lenders.is_empty() {
+        return;
+    }
+    let held = ledger.stock_as_shipment_runs(hex, name, &tag, received_earlier, shipped);
+    let quantity = super::transfers::quantity_moved(
+        amount,
+        held + lenders.iter().map(|(_, left)| left).sum::<i64>(),
+    );
+    let sharers = draws_on_sharers(&lenders, quantity - held);
+    if sharers.is_empty() {
+        return;
+    }
+    ledger.shipment_draws.insert(
+        (name.sender.clone(), name.line),
+        ShipmentDraw { tag, sharers },
+    );
 }
 
 /// Book a shipment that reaches its target. `SILV` is both an item and the sender's forecast,
@@ -52415,6 +52509,57 @@ BUILD
             silver.doubt,
             Some(crate::orders::silver::SilverDoubt::UnpricedSkill)
         );
+    }
+
+    /// `ah-653s5`, on the real report: in g3-f42-t82's mountain (36,4) Transporter (5480) holds no
+    /// wood, and Njosn (4670), a Quartermaster owning the Caravanserai there, is the target. An exact
+    /// amount is cut to `Unit::GetSharedNum` and spent with `Unit::ConsumeShared`, the sender's own
+    /// first and then each sharer's in report order (../Atlantis `runorders.cpp`,
+    /// `RunTransportOrders`; `rules/share`): Lone Rider 35,1 (16578) lends all its 78 wood, and
+    /// Lone Rider 38,0 (16340) the 22 still owing. The ledger records that once, for the ITEMS
+    /// preview to apply.
+    #[test]
+    fn an_exact_shipment_records_what_each_sharer_lends() {
+        let mut report = crate::report::parse_report_full(atlantis_hud_fixtures::G3_F42_T82.text);
+        let ruleset = ruleset();
+        crate::report::classify_units(&mut report, &ruleset);
+
+        let effects = item_effects(
+            &report,
+            "unit 5480\nTRANSPORT 4670 100 WOOD\n",
+            Some(&ruleset),
+            &CheckOptions::default(),
+        );
+
+        let draws = &effects_for(&effects, "5480")
+            .expect("the sender has effects")
+            .shipment_draws;
+        assert_eq!(
+            draws.get(&2),
+            Some(&ShipmentDraw {
+                tag: "WOOD".to_string(),
+                sharers: vec![("16578".to_string(), 78), ("16340".to_string(), 22)],
+            }),
+            "{draws:?}"
+        );
+    }
+
+    /// `ah-653s5`: `ALL` ships the sender's own stock alone (`amt = u->items.GetNum`, ../Atlantis
+    /// `runorders.cpp`, `RunTransportOrders`), so it draws on no sharer and the ledger records none.
+    #[test]
+    fn an_all_shipment_records_no_draw() {
+        let mut report = crate::report::parse_report_full(atlantis_hud_fixtures::G3_F42_T82.text);
+        let ruleset = ruleset();
+        crate::report::classify_units(&mut report, &ruleset);
+
+        let effects = item_effects(
+            &report,
+            "unit 5480\nTRANSPORT 4670 ALL WOOD\n",
+            Some(&ruleset),
+            &CheckOptions::default(),
+        );
+
+        assert!(effects_for(&effects, "5480").is_none_or(|unit| unit.shipment_draws.is_empty()));
     }
 
     /// Unit 12881 `Carpenters` in miniature: ten carpenters with materials for two catapults and

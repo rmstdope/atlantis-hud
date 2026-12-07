@@ -16545,6 +16545,67 @@ mod tests {
         assert!(sender.transport_sent.is_empty(), "nothing shipped");
     }
 
+    /// `ah-653s5`, on the real report: who lends a shipment what is the ledger's answer alone, and
+    /// the ITEMS preview applies it. In g3-f42-t82's mountain (36,4) Transporter (5480), holding no
+    /// wood, ships an exact 100 to Njosn (4670), the Quartermaster owning the Caravanserai there.
+    /// `Unit::ConsumeShared` spends what the sender lacks from each sharer in report order
+    /// (../Atlantis `runorders.cpp`, `RunTransportOrders`; `rules/share`): all 78 of Lone Rider
+    /// 35,1 (16578), then 22 of Lone Rider 38,0 (16340)'s 60. Every loan the preview shows is the
+    /// ledger's draw for that sharer, so the two walks cannot disagree.
+    #[test]
+    fn the_preview_lends_exactly_what_the_ledger_draws_on_a_real_turn() {
+        let text = atlantis_hud_fixtures::G3_F42_T82.text;
+        let orders = "unit 5480\nTRANSPORT 4670 100 WOOD\n";
+
+        let mut cache = ReportCache::new();
+        let ruleset = cache.ruleset(RULESET).expect("the ruleset loads");
+        let parsed = cache.classified(text, RULESET);
+        let effects = super::super::semantics::item_effects(
+            &parsed,
+            orders,
+            Some(ruleset.as_ref()),
+            &super::super::semantics::CheckOptions::default(),
+        );
+        let drawn: Vec<(String, i64)> = effects
+            .iter()
+            .find(|(key, _)| key.unit_id == "5480")
+            .and_then(|(_, unit)| unit.shipment_draws.get(&2))
+            .map(|draw| draw.sharers.clone())
+            .unwrap_or_default();
+        assert_eq!(
+            drawn,
+            vec![("16578".to_string(), 78), ("16340".to_string(), 22)],
+            "the ledger's draw"
+        );
+
+        let response =
+            preview_orders_for_remembered_report(&mut cache, RULESET, text, "[]", orders)
+                .expect("the ruleset loads");
+        let lent: Vec<(String, i64)> = ["16578", "16340"]
+            .into_iter()
+            .map(|sharer| {
+                let loan: i64 = reach_unit(&response, sharer)
+                    .item_changes
+                    .iter()
+                    .filter(|change| {
+                        change.tag == "WOOD" && change.cause == ItemChangeCause::LentForTransport
+                    })
+                    .map(|change| -change.delta)
+                    .sum();
+                (sharer.to_string(), loan)
+            })
+            .collect();
+        assert_eq!(lent, drawn, "the preview lends what the ledger draws");
+        assert_eq!(reach_held(&response, "16578", "WOOD"), 0);
+        assert_eq!(reach_held(&response, "16340", "WOOD"), 38);
+        let sent: Vec<(i64, &str)> = reach_unit(&response, "5480")
+            .transport_sent
+            .iter()
+            .map(|sent| (sent.amount, sent.tag.as_str()))
+            .collect();
+        assert_eq!(sent, vec![(100, "WOOD")]);
+    }
+
     #[test]
     fn a_silenced_reach_warning_forecasts_the_shipment_as_going_through() {
         let report = reach_report((0, 0), (0, 6), (0, 1));
