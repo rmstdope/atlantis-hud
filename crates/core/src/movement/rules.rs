@@ -1599,12 +1599,13 @@ impl Ruleset {
     /// New Origins may not guard at sea: `../Atlantis/neworigins/rules.cpp` sets `OCEAN_GUARD` to
     /// 0, and `Game::DoGuard1Orders` (`../Atlantis/runorders.cpp`) then clears every guard in a
     /// region whose terrain is similar to ocean - "Can not guard in oceans." Lakes are among them
-    /// (`../Atlantis/gamedata.cpp` gives `lake` the similar type `R_OCEAN`). Neither New Age
-    /// world's rules say whether it allows an ocean guard, so both keep answering yes (`ah-j04e`).
+    /// (`../Atlantis/gamedata.cpp` gives `lake` the similar type `R_OCEAN`), and the committed New
+    /// Origins ruleset names them in `alsoWater`, so [`Ruleset::is_water`] is the one answer to
+    /// "at sea" here as it is for movement (`ah-hhj6i`). Neither New Age world's rules say whether
+    /// it allows an ocean guard, so both keep answering yes (`ah-j04e`).
     #[must_use]
     pub fn allows_guard_in(&self, terrain: &str) -> bool {
-        let at_sea = self.is_water(terrain) || terrain.eq_ignore_ascii_case("lake");
-        !(at_sea && self.order_language == OrderLanguage::NewOrigins)
+        !(self.is_water(terrain) && self.order_language == OrderLanguage::NewOrigins)
     }
 
     /// Whether the ruleset describes movement completely.
@@ -2076,6 +2077,16 @@ mod tests {
             let ruleset = Ruleset::from_json(json).expect("loads");
             assert!(ruleset.allows_guard_in("ocean"));
         }
+    }
+
+    /// Whether a lake refuses a guard is the world's `alsoWater` to say, the same answer movement
+    /// reads, and not a lake spelled out a second time (`ah-hhj6i`).
+    #[test]
+    fn guarding_follows_the_worlds_water_not_a_lake_of_its_own() {
+        let mut origins = Ruleset::from_json(atlantis_hud_fixtures::RULESET_JSON).expect("loads");
+        origins.movement.ocean.also_water.clear();
+        assert!(origins.allows_guard_in("lake"));
+        assert!(!origins.allows_guard_in("ocean"));
     }
 
     /// `data/MANI` says continued study gives no further advantages at level 3 in New Origins and
