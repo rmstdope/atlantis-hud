@@ -112,13 +112,13 @@ describe("Dependabot bumps the React packages together", () => {
 });
 
 describe("Dependabot bumps the @wdio packages together", () => {
-  const npm = ordinary("npm");
-
   it("the npm entry groups every @wdio package into one pull request", () => {
+    const npm = ordinary("npm");
     expect(groupPatterns(npm.text, "wdio")).toEqual(["@wdio/*"]);
   });
 
   it("security updates to the @wdio packages are grouped too", () => {
+    const npm = ordinary("npm");
     expect(groupPatterns(npm.text, "wdio-security")).toEqual(["@wdio/*"]);
     expect(npm.text).toMatch(/^ {6}wdio-security:\n(?: {8,}.*\n)*? {8}applies-to: security-updates$/m);
   });
@@ -128,6 +128,7 @@ describe("Dependabot bumps the @wdio packages together", () => {
       Object.keys(PACKAGE_JSON[key] ?? {})
     );
     const wdio = names.filter((name) => name.startsWith("@wdio/"));
+    const npm = ordinary("npm");
     expect(wdio.length).toBeGreaterThan(1);
     // Dependabot's patterns are globs whose only wildcard is `*`.
     const globs = (groupPatterns(npm.text, "wdio") ?? []).map(
