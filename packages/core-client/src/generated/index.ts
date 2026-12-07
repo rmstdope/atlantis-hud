@@ -118,6 +118,7 @@ export type { SilverChange } from "./SilverChange";
 export type { SilverChangeCause } from "./SilverChangeCause";
 export type { SilverDoubt } from "./SilverDoubt";
 export type { SilverSpender } from "./SilverSpender";
+export type { SilverWorking } from "./SilverWorking";
 export type { SkillInfo } from "./SkillInfo";
 export type { SkillMerge } from "./SkillMerge";
 export type { SkillMergeCause } from "./SkillMergeCause";
