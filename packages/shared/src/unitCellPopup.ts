@@ -27,7 +27,6 @@ import {
   itemsTooltip,
   originalTooltip,
   transportTargetSentence,
-  transportTargetUncertain,
   type PreviewedUnit
 } from "./unitPreview";
 import { summariseUnit } from "./unitTooltip";
@@ -2576,17 +2575,12 @@ const UNCOUNTED_INK = "text-ink-dim italic";
  * that silver with the sender, so the line is in no total; its amount is the issue's, the same
  * figure the "Could not count ..." sentence beneath the unit states.
  *
- * A certain refusal, a reach issue, other goods, an order over several tags (empty `tag`) or one
- * that moves nothing draws no line.
+ * Which issues those are is the core's to say (`silverWorking`, `transport_wording::silver_working`,
+ * `ah-kjy47`): this only draws them.
  */
 export function uncountedSilverShipments(unit: PreviewedUnit): PopupLine[] {
   return (unit.transportTargetIssues ?? [])
-    .filter(
-      (issue) =>
-        issue.tag.toUpperCase() === "SILV" &&
-        issue.amount > 0 &&
-        (issue.reason === "eligibilityUnknown" || issue.reason === "acceptanceUnknown")
-    )
+    .filter((issue) => issue.silverWorking === "uncounted")
     .map((issue) => ({
       label: "not counted",
       value: `(\u2212${issue.amount})`,
@@ -2598,25 +2592,14 @@ export function uncountedSilverShipments(unit: PreviewedUnit): PopupLine[] {
 }
 
 /**
- * One sentence per silver TRANSPORT the game refuses, in document order (`ah-kjjv`): a target the
- * report proves cannot receive it, or one the map proves out of reach. The forecast keeps that
- * silver with the sender, so nothing in the ledger moves; the sentence is the unit preview's own
+ * One sentence per silver TRANSPORT the game refuses, in document order (`ah-kjjv`), as the core
+ * marks it (`silverWorking`, `ah-kjy47`). The sentence is the unit preview's own
  * (`transportTargetSentence`), so the Silver hover and the order's warning explain the refusal
- * alike. A target the report cannot settle is `uncountedSilverShipments`' line instead, and a
- * refusal this month's orders may undo (`unsettled`) is stated by neither (`ah-kjjv`).
+ * alike.
  */
 export function refusedSilverShipments(unit: PreviewedUnit): string[] {
   return (unit.transportTargetIssues ?? [])
-    .filter(
-      (issue) =>
-        issue.tag.toUpperCase() === "SILV" &&
-        // An `ALL` that finds no silver left - an earlier GIVE handed it away - carries amount 0
-        // and still says it moves nothing, as the Items hover and the order's warning do (`ah-o9t1`).
-        (issue.amount > 0 || issue.all === true) &&
-        // `transportTargetUncertain` also excludes an `unsettled` refusal (`ah-nsz8`).
-        !transportTargetUncertain(issue) &&
-        issue.reason !== "distanceUnmeasured"
-    )
+    .filter((issue) => issue.silverWorking === "refused")
     .sort((left, right) => left.orderIndex - right.orderIndex)
     .map(transportTargetSentence);
 }
