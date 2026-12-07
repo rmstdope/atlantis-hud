@@ -7,13 +7,16 @@
  */
 
 import type {
+  NoStudyFee,
   ProductionCap,
   ReportUnit,
   SilverChange,
   SilverChangeCause,
+  TransportTargetIssue,
   UnitSilver
 } from "@atlantis/core-client";
 import { aReportUnit, aUnitSilver } from "@atlantis/core-client";
+import { andList } from "./refusedCast";
 import { shareBoundedByAnUnreadUnit, unreadLineClause } from "./unitRead";
 
 /**
@@ -419,6 +422,11 @@ export type SilverFacts = {
    * means no.
    */
   upkeepLinesDrawn?: boolean;
+  /**
+   * The unit preview's `TRANSPORT`/`DISTRIBUTE` issues for this unit, each carrying the core's
+   * `silverWorking` mark (`ah-kjy47`). Absent where the surface has none - which states no refusal.
+   */
+  shipments?: readonly TransportTargetIssue[];
 };
 
 /**
@@ -1228,8 +1236,70 @@ export const SILVER_NOTES: readonly SilverNote[] = [
       warned: false,
       countUpkeep: true
     })
+  },
+  // Why a silver TRANSPORT moved nothing, when the report proves the game refuses it (`ah-kjjv`),
+  // one sentence per refusal in document order. Which issues those are is the core's mark
+  // (`transport_wording::silver_working`, `ah-kjy47`) and the sentence is the core's own, so the
+  // hover and the order's warning explain it alike.
+  {
+    id: "transport-refused",
+    when: ({ shipments }) => refusedShipments(shipments).length > 0,
+    say: ({ shipments }) => refusedShipments(shipments).map((issue) => issue.sentence).join("\n"),
+    example: () => ({
+      unit: aReportUnit(),
+      silver: aUnitSilver({ held: 500, atMonthEnd: 500 }),
+      warned: false,
+      countUpkeep: true,
+      shipments: [
+        {
+          to: "1162",
+          amount: 100,
+          tag: "SILV",
+          reason: "notQuartermaster",
+          orderIndex: 0,
+          reach: null,
+          toUnshown: false,
+          unsettled: false,
+          sentence: "Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.",
+          silverWorking: "refused"
+        }
+      ]
+    })
+  },
+  // Why a capped unit's month costs nothing, in the words the designer agreed (`ah-jzs9`). Last,
+  // where the Silver popup has always said it.
+  {
+    id: "no-study-fee",
+    when: ({ silver }) => silver.noStudyFee !== null,
+    say: ({ silver }) => noStudyFeeSentence(silver.noStudyFee!),
+    example: () => ({
+      unit: aReportUnit(),
+      silver: aUnitSilver({
+        held: 900,
+        atMonthEnd: 900,
+        noStudyFee: { skillName: "combat", ceilingLevel: 5, limitingRaces: [] }
+      }),
+      warned: false,
+      countUpkeep: true
+    })
   }
 ];
+
+/** The shipments the core marks as refused, in document order (`ah-kjy47`). */
+function refusedShipments(
+  shipments: readonly TransportTargetIssue[] | undefined
+): TransportTargetIssue[] {
+  return (shipments ?? [])
+    .filter((issue) => issue.silverWorking === "refused")
+    .sort((left, right) => left.orderIndex - right.orderIndex);
+}
+
+/** Why a capped unit's month costs nothing (`ah-jzs9`). */
+function noStudyFeeSentence(reason: NoStudyFee): string {
+  return reason.limitingRaces.length > 0
+    ? `No study fee: no ${andList(reason.limitingRaces.map((race) => race.name))} may take ${reason.skillName} past level ${reason.ceilingLevel}, so this month costs nothing.`
+    : `No study fee: ${reason.skillName} stops at level ${reason.ceilingLevel} for this unit, so this month costs nothing.`;
+}
 
 /** Whether one cause was drawn with no order of this unit's behind any of it. */
 function hasOrderlessGroup(groups: readonly SilverCauseGroup[], cause: string): boolean {

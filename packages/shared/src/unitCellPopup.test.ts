@@ -1356,6 +1356,27 @@ describe("the column popups", () => {
     );
   });
 
+  // ah-kjy47 review finding 1: a month never added up has no month end to say costs nothing, so
+  // the unread-line popup leaves the capped-study note out, as it did before the note moved.
+  it("a month lost to an unread line says nothing of a capped study", () => {
+    const popup = columnPopup(
+      popupForCell(
+        "silver",
+        unit({ own: true }),
+        facts({
+          silver: aUnitSilver({
+            held: 900,
+            atMonthEnd: null,
+            doubt: "silver-never-read",
+            noStudyFee: { skillName: "combat", ceilingLevel: 5, limitingRaces: [] }
+          })
+        })
+      )
+    );
+    expect(popup.lines.map((line) => line.label)).toEqual(["silver", "at month end"]);
+    expect(popupAsText(popup)).not.toContain("No study fee");
+  });
+
   it("the capped-study note is the last thing said under the silver lines", () => {
     const popup = columnPopup(
       popupForCell(
@@ -5233,18 +5254,27 @@ describe("a refused cast in the items popup", () => {
 // from a GIVE, and a silver TRANSPORT the forecast cannot count is a dimmed line in no total.
 describe("silver moved by TRANSPORT", () => {
   type Issue = NonNullable<PreviewedUnit["transportTargetIssues"]>[number];
-  const issue = (overrides: Partial<Issue> = {}): Issue => ({
-    to: "999",
-    amount: 200,
-    tag: "SILV",
-    reason: "eligibilityUnknown",
-    orderIndex: 0,
-    reach: null,
-    toUnshown: true,
-    unsettled: false,
-    sentence: "",
-    ...overrides
-  });
+  // `silverWorking` is the core's (`transport_wording::silver_working`, `ah-kjy47`): each fixture
+  // carries the mark the core gives its fields, and `undefined` drops it, as the core omits it.
+  const issue = (overrides: Partial<Issue> = {}): Issue => {
+    const built: Issue = {
+      to: "999",
+      amount: 200,
+      tag: "SILV",
+      reason: "eligibilityUnknown",
+      orderIndex: 0,
+      reach: null,
+      toUnshown: true,
+      unsettled: false,
+      sentence: "",
+      silverWorking: "uncounted",
+      ...overrides
+    };
+    if (built.silverWorking === undefined) {
+      delete built.silverWorking;
+    }
+    return built;
+  };
   const silverPopup = (sender: PreviewedUnit, silver: Parameters<typeof aUnitSilver>[0]) =>
     columnPopup(popupForCell("silver", sender, facts({ silver: aUnitSilver(silver) })));
 
@@ -5401,15 +5431,14 @@ describe("silver moved by TRANSPORT", () => {
     }
   });
 
-  it("a refusal, a reach issue, other goods, several goods or nothing moved draw no line", () => {
+  // Which issues are not counted is the core's to say (ah-kjy47); its cases are pinned in
+  // `transport_wording.rs`. Here only the mark decides.
+  it("an issue the core does not mark as not counted draws no line", () => {
     const none: Issue[] = [
-      issue({ reason: "notQuartermaster", toUnshown: false }),
-      issue({ reason: "notCaravanseraiOwner", toUnshown: false }),
-      issue({ reason: "tooFarToShip", toUnshown: false }),
-      issue({ reason: "distanceUnmeasured", toUnshown: false }),
-      issue({ tag: "STON" }),
-      issue({ tag: "" }),
-      issue({ amount: 0 })
+      issue({ reason: "notQuartermaster", toUnshown: false, silverWorking: "refused" }),
+      issue({ reason: "distanceUnmeasured", toUnshown: false, silverWorking: undefined }),
+      issue({ tag: "STON", silverWorking: undefined }),
+      issue({ amount: 0, silverWorking: undefined })
     ];
     expect(uncountedSilverShipments(unit({ transportTargetIssues: none }))).toEqual([]);
     expect(uncountedSilverShipments(unit())).toEqual([]);
@@ -5482,6 +5511,7 @@ describe("silver moved by TRANSPORT", () => {
             amount: 100,
             reason: "notQuartermaster",
             toUnshown: false,
+            silverWorking: "refused",
             sentence: "Unit 1162 is not a quartermaster, so 100 SILV stay with this unit."
           }),
           issue({
@@ -5490,6 +5520,7 @@ describe("silver moved by TRANSPORT", () => {
             reason: "notCaravanseraiOwner",
             toUnshown: false,
             orderIndex: 1,
+            silverWorking: "refused",
             sentence: "Unit 1163 does not own a Caravanserai, so 5 SILV stay with this unit."
           })
         ]
@@ -5515,6 +5546,7 @@ describe("silver moved by TRANSPORT", () => {
             all: true,
             reason: "notQuartermaster",
             toUnshown: false,
+            silverWorking: "refused",
             sentence: "Unit 1162 is not a quartermaster, so this TRANSPORT moves nothing."
           }),
           issue({
@@ -5525,6 +5557,7 @@ describe("silver moved by TRANSPORT", () => {
             reason: "notQuartermaster",
             toUnshown: false,
             orderIndex: 1,
+            silverWorking: "refused",
             sentence: "Unit 1163 is not a quartermaster, so this DISTRIBUTE moves nothing."
           })
         ]
@@ -5550,6 +5583,7 @@ describe("silver moved by TRANSPORT", () => {
             reason: "notQuartermaster",
             toUnshown: false,
             unsettled: true,
+            silverWorking: undefined,
             sentence: "Unit 1162 is not a quartermaster, so this TRANSPORT moves nothing."
           })
         ]
@@ -5570,6 +5604,7 @@ describe("silver moved by TRANSPORT", () => {
             reason: "tooFarToAccept",
             toUnshown: false,
             reach: { away: 3, limit: 2, fromLevel: null, toLevel: null },
+            silverWorking: "refused",
             sentence: "Unit 901 is 3 hexes away and takes goods from 2 hexes, so 100 SILV stay with this unit."
           })
         ]
@@ -5581,17 +5616,16 @@ describe("silver moved by TRANSPORT", () => {
     );
   });
 
-  it("a refusal of other goods, or one the report cannot settle, adds no silver sentence", () => {
+  it("an issue the core does not mark refused adds no silver sentence", () => {
+    const sentence = (to: string) => `Unit ${to} says something.`;
     const popup = silverPopup(
       unit({
         own: true,
         transportTargetIssues: [
-          issue({ to: "1162", tag: "STON", reason: "notQuartermaster", toUnshown: false }),
-          issue({ to: "5120", reason: "acceptanceUnknown", toUnshown: false }),
-          issue({ to: "5121", reason: "distanceUnmeasured", toUnshown: false }),
-          // A target studying the quartermaster skill this month, or another faction's: the
-          // month may undo the refusal, so the hover does not state it (ah-kjjv).
-          issue({ to: "5122", reason: "notQuartermaster", toUnshown: false, unsettled: true })
+          issue({ to: "1162", tag: "STON", reason: "notQuartermaster", toUnshown: false, silverWorking: undefined, sentence: sentence("1162") }),
+          issue({ to: "5120", reason: "acceptanceUnknown", toUnshown: false, sentence: sentence("5120") }),
+          issue({ to: "5121", reason: "distanceUnmeasured", toUnshown: false, silverWorking: undefined, sentence: sentence("5121") }),
+          issue({ to: "5122", reason: "notQuartermaster", toUnshown: false, unsettled: true, silverWorking: undefined, sentence: sentence("5122") })
         ]
       }),
       { held: 500, atMonthEnd: 500 }
@@ -5600,6 +5634,40 @@ describe("silver moved by TRANSPORT", () => {
     expect(popup.notes.join(" ")).not.toContain("5120");
     expect(popup.notes.join(" ")).not.toContain("5121");
     expect(popup.notes.join(" ")).not.toContain("5122");
+  });
+
+  // ah-kjy47: the Silver hover renders the core's mark and selects nothing again. Fields the old
+  // TypeScript filter would have read the other way round prove it no longer reads them.
+  it("states what the core marks refused and draws what it marks not counted, and nothing else", () => {
+    const popup = silverPopup(
+      unit({
+        own: true,
+        transportTargetIssues: [
+          issue({
+            to: "1170",
+            amount: 0,
+            unsettled: true,
+            reason: "acceptanceUnknown",
+            silverWorking: "refused",
+            sentence: "Unit 1170 is refused by the core."
+          }),
+          issue({
+            to: "1171",
+            reason: "notQuartermaster",
+            toUnshown: false,
+            silverWorking: undefined,
+            sentence: "Unit 1171 is not stated."
+          }),
+          issue({ to: "1172", tag: "STON", reason: "notQuartermaster", silverWorking: "uncounted" })
+        ]
+      }),
+      { held: 500, atMonthEnd: 500 }
+    );
+    expect(popup.notes).toContain("Unit 1170 is refused by the core.");
+    expect(popup.notes.join(" ")).not.toContain("1171");
+    expect(popup.lines.filter((line) => line.uncounted).map((line) => line.why)).toEqual([
+      "sent to unit 1172, which your report does not show"
+    ]);
   });
 
   it("a dissolving unit draws no not counted line", () => {

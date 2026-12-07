@@ -383,6 +383,27 @@ pub struct TransportTargetIssue {
     /// words every refusal, so the hover and the order's warning cannot disagree (`ah-9lyr`).
     #[serde(default)]
     pub sentence: String,
+    /// How the SILVER working tells this issue, decided by `transport_wording::silver_working`
+    /// alongside `sentence`: a refusal it states, a shipment it lists as not counted, or neither
+    /// (`ah-kjy47`). The Silver hover renders this rather than selecting the issues again - that
+    /// selection lived in TypeScript and was fixed twice (`ah-nsz8`, `ah-o9t1`). Absent for
+    /// neither.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    pub silver_working: Option<SilverWorking>,
+}
+
+/// How the SILVER working tells one [`TransportTargetIssue`] (`ah-kjy47`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+pub enum SilverWorking {
+    /// The game refuses it and the month cannot undo that, so the silver stays with the sender
+    /// and the hover states the issue's `sentence`.
+    Refused,
+    /// The report cannot settle whether the target takes it, so the forecast keeps the silver
+    /// with the sender and the hover draws a `not counted` line in no total (`ah-9qzs`).
+    Uncounted,
 }
 
 /// Why men joined a unit this month, in `rules/sequenceofevents` order (`ah-rgkk.2.1`).
@@ -4380,6 +4401,7 @@ impl Working {
                 .into_iter()
                 .map(|(_, mut value)| {
                     value.sentence = super::transport_wording::issue_sentence(&value);
+                    value.silver_working = super::transport_wording::silver_working(&value);
                     value
                 })
                 .collect();
@@ -4641,6 +4663,7 @@ impl Working {
                         distribute_delivers,
                         all: matches!(pending.amount, super::forms::Amount::All { .. }),
                         sentence: String::new(),
+                        silver_working: None,
                     },
                 ));
                 continue;
@@ -4669,6 +4692,7 @@ impl Working {
                         distribute_delivers: false,
                         all: matches!(pending.amount, super::forms::Amount::All { .. }),
                         sentence: String::new(),
+                        silver_working: None,
                     },
                 ));
                 continue;
@@ -4707,6 +4731,7 @@ impl Working {
                             distribute_delivers: false,
                             all: matches!(pending.amount, super::forms::Amount::All { .. }),
                             sentence: String::new(),
+                            silver_working: None,
                         },
                     ));
                 }
@@ -13073,6 +13098,7 @@ mod tests {
                     sentence:
                         "Unit 5532 does not own a Caravanserai, so 5 STON stay with this unit."
                             .to_string(),
+                    silver_working: None,
                 }
             );
         }
@@ -13139,6 +13165,7 @@ mod tests {
                     distribute_delivers: false,
                     all: false,
                     sentence: "Could not count 5 STON for unit 99999 because your report does not show whether it is an eligible transport target.".to_string(),
+                    silver_working: None,
                 }
             );
         }
@@ -13185,6 +13212,7 @@ mod tests {
                     distribute_delivers: false,
                     all: false,
                     sentence: "Could not count 5 STON for unit 7003 because your report does not show whether its faction accepts transports from yours.".to_string(),
+                    silver_working: None,
                 }
             );
         }
@@ -13269,6 +13297,7 @@ mod tests {
                     distribute_delivers: false,
                     all: false,
                     sentence: "Could not count 5 STON for unit 7001 because it does not own a Caravanserai now, but this month's orders may change that before TRANSPORT runs.".to_string(),
+                    silver_working: None,
                 }
             );
             // No row of ours gains anything: 7001 is not our unit.
@@ -13358,6 +13387,7 @@ mod tests {
                     all: false,
                     sentence: "This unit is not a quartermaster, so 5 STON stay with this unit."
                         .to_string(),
+                    silver_working: None,
                 }
             );
         }
@@ -13390,6 +13420,7 @@ mod tests {
                     distribute_delivers: false,
                     all: false,
                     sentence: "Could not count this TRANSPORT for unit 7001 because it does not own a Caravanserai now, but this month's orders may change that before TRANSPORT runs.".to_string(),
+                    silver_working: None,
                 }
             );
         }
@@ -13436,6 +13467,7 @@ mod tests {
                     distribute_delivers: false,
                     all: false,
                     sentence: "Could not count 5 FUR for unit 7001 because it does not own a Caravanserai now, but this month's orders may change that before TRANSPORT runs.".to_string(),
+                    silver_working: None,
                 }]
             );
         }
@@ -13463,6 +13495,7 @@ mod tests {
                     distribute_delivers: false,
                     all: false,
                     sentence: "Could not count 5 FUR for unit 7001 because it does not own a Caravanserai now, but this month's orders may change that before TRANSPORT runs.".to_string(),
+                    silver_working: None,
                 }]
             );
             assert_eq!(
@@ -16120,6 +16153,7 @@ mod tests {
                 distribute_delivers: false,
                 all: false,
                 sentence: "Unit 901 is 3 hexes away and takes goods from 2 hexes, so 5 STON stay with this unit.".to_string(),
+                silver_working: None,
             }]
         );
         // The agreed record: "the forecast keeps the goods *and their weight*", so what the sender
@@ -16204,6 +16238,7 @@ mod tests {
                 distribute_delivers: false,
                 all: false,
                 sentence: "Could not count 5 STON for unit 901 because your report does not show how far the world reaches around, so the distance cannot be worked out. Enter the map's width under Settings › Per game › Map to count it.".to_string(),
+                silver_working: None,
             }]
         );
 
@@ -16750,6 +16785,7 @@ mod tests {
                 distribute_delivers: false,
                 all: false,
                 sentence: "Unit 901 is 4 hexes away and this unit can ship 3 hexes, so 1 IRON stays with this unit.".to_string(),
+                silver_working: None,
             }]
         );
 
@@ -16864,6 +16900,7 @@ mod tests {
                 distribute_delivers: false,
                 all: false,
                 sentence: "Unit 901 is 3 hexes away and takes goods from 2 hexes, so 5 STON stay with this unit.".to_string(),
+                silver_working: None,
             }]
         );
     }
@@ -16897,6 +16934,7 @@ mod tests {
                 distribute_delivers: false,
                 all: false,
                 sentence: "Unit 901 is in the underworld and this unit is on the surface, so 9 FUR stay with this unit.".to_string(),
+                silver_working: None,
             }]
         );
         assert_eq!(reach_held(&response, "900", "FUR"), 9);

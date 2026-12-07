@@ -2,7 +2,6 @@ import { midSentence, unitInSentence } from "./formedUnitName";
 import type {
   ItemChange,
   ItemChangeParty,
-  NoStudyFee,
   RefusedCast,
   SilverChange,
   SkillInfo,
@@ -26,8 +25,6 @@ import {
   hasUncertainTransport,
   itemsTooltip,
   originalTooltip,
-  transportTargetSentence,
-  transportTargetUncertain,
   type PreviewedUnit
 } from "./unitPreview";
 import { summariseUnit } from "./unitTooltip";
@@ -2349,15 +2346,6 @@ function silverMarkWarning(
   return parts.length > 0 ? parts.join(" ") : null;
 }
 
-/** Why a capped unit's month costs nothing, in the words the designer agreed (`ah-jzs9`). */
-function noStudyFeeSentence(reason: NoStudyFee): string {
-  return sentence(
-    reason.limitingRaces.length > 0
-      ? `No study fee: no ${andList(reason.limitingRaces.map((race) => race.name))} may take ${reason.skillName} past level ${reason.ceilingLevel}, so this month costs nothing`
-      : `No study fee: ${reason.skillName} stops at level ${reason.ceilingLevel} for this unit, so this month costs nothing`
-  );
-}
-
 /**
  * What moved this unit's silver this month: the cell's own figure against the report's, then one
  * line per cause in the turn's own order (`ah-rgkk.4.3`, decision **V2**).
@@ -2411,11 +2399,13 @@ function silverLedger(unit: PreviewedUnit, facts: PopupFacts): Omit<Body, "month
       countUpkeep: facts.countUpkeep
     };
     // The generic "this month cannot be added up" line below is deliberately not reached: the
-    // agreed note directly under it says the same thing better.
+    // agreed note directly under it says the same thing better. A month never added up has no
+    // month end to say costs nothing, so the capped-study note is left out, as it always was
+    // here, and no shipments are passed, so no refusal is stated (`ah-kjy47`).
     return {
       causes: [],
       lines,
-      notes: silverNoteLines(noteFacts),
+      notes: silverNoteLines(noteFacts, [], ["no-study-fee"]),
       warning: silverMarkWarning(silver, null, facts.silverWarned)
     };
   }
@@ -2492,7 +2482,9 @@ function silverLedger(unit: PreviewedUnit, facts: PopupFacts): Omit<Body, "month
     warned: facts.silverWarned,
     hexShort: facts.silverHexShort ?? false,
     countUpkeep: facts.countUpkeep,
-    upkeepLinesDrawn: paidByMates > 0
+    upkeepLinesDrawn: paidByMates > 0,
+    // Why a silver TRANSPORT moved nothing, as the core marks it (`ah-kjjv`, `ah-kjy47`).
+    shipments: unit.transportTargetIssues ?? []
   };
   // Where the cell claims no shortfall, the opening lines say why and give the amount, and
   // nothing lower down calls it certain again (`ah-3aaj`).
@@ -2509,13 +2501,6 @@ function silverLedger(unit: PreviewedUnit, facts: PopupFacts): Omit<Body, "month
   if (silver.doubt !== null) {
     // Above the doubt's own sentence, which says *why* it could not be added up.
     notes.unshift("This month cannot be added up, so what moved this unit's silver is not listed.");
-  }
-
-  // Why a silver TRANSPORT moved nothing, when the report proves the game refuses it (`ah-kjjv`).
-  notes.push(...refusedSilverShipments(unit));
-
-  if (silver.noStudyFee !== null) {
-    notes.push(noStudyFeeSentence(silver.noStudyFee));
   }
 
   return {
@@ -2576,17 +2561,12 @@ const UNCOUNTED_INK = "text-ink-dim italic";
  * that silver with the sender, so the line is in no total; its amount is the issue's, the same
  * figure the "Could not count ..." sentence beneath the unit states.
  *
- * A certain refusal, a reach issue, other goods, an order over several tags (empty `tag`) or one
- * that moves nothing draws no line.
+ * Which issues those are is the core's to say (`silverWorking`, `transport_wording::silver_working`,
+ * `ah-kjy47`): this only draws them.
  */
 export function uncountedSilverShipments(unit: PreviewedUnit): PopupLine[] {
   return (unit.transportTargetIssues ?? [])
-    .filter(
-      (issue) =>
-        issue.tag.toUpperCase() === "SILV" &&
-        issue.amount > 0 &&
-        (issue.reason === "eligibilityUnknown" || issue.reason === "acceptanceUnknown")
-    )
+    .filter((issue) => issue.silverWorking === "uncounted")
     .map((issue) => ({
       label: "not counted",
       value: `(\u2212${issue.amount})`,
@@ -2595,30 +2575,6 @@ export function uncountedSilverShipments(unit: PreviewedUnit): PopupLine[] {
       }`,
       uncounted: true
     }));
-}
-
-/**
- * One sentence per silver TRANSPORT the game refuses, in document order (`ah-kjjv`): a target the
- * report proves cannot receive it, or one the map proves out of reach. The forecast keeps that
- * silver with the sender, so nothing in the ledger moves; the sentence is the unit preview's own
- * (`transportTargetSentence`), so the Silver hover and the order's warning explain the refusal
- * alike. A target the report cannot settle is `uncountedSilverShipments`' line instead, and a
- * refusal this month's orders may undo (`unsettled`) is stated by neither (`ah-kjjv`).
- */
-export function refusedSilverShipments(unit: PreviewedUnit): string[] {
-  return (unit.transportTargetIssues ?? [])
-    .filter(
-      (issue) =>
-        issue.tag.toUpperCase() === "SILV" &&
-        // An `ALL` that finds no silver left - an earlier GIVE handed it away - carries amount 0
-        // and still says it moves nothing, as the Items hover and the order's warning do (`ah-o9t1`).
-        (issue.amount > 0 || issue.all === true) &&
-        // `transportTargetUncertain` also excludes an `unsettled` refusal (`ah-nsz8`).
-        !transportTargetUncertain(issue) &&
-        issue.reason !== "distanceUnmeasured"
-    )
-    .sort((left, right) => left.orderIndex - right.orderIndex)
-    .map(transportTargetSentence);
 }
 
 export function popupAsText(popup: ColumnPopup): string {

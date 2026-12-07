@@ -7,7 +7,7 @@
 //! copies drifted (`ah-1jl9`, `ah-lis2`). A new [`TransportTargetReason`] is worded here and
 //! nowhere else.
 
-use super::effects::{TransportReach, TransportTargetIssue, TransportTargetReason};
+use super::effects::{SilverWorking, TransportReach, TransportTargetIssue, TransportTargetReason};
 
 /// What [`issue_sentence`] appends to a refused TRANSPORT that the same line as DISTRIBUTE would
 /// deliver, when the refusal names the goods (`ah-7j90`). The order's warning appends it too.
@@ -103,6 +103,30 @@ pub fn issue_sentence(issue: &TransportTargetIssue) -> String {
     match distribute_hint(issue) {
         Some(hint) => format!("{sentence} {hint}"),
         None => sentence,
+    }
+}
+
+/// How the SILVER working tells one issue (`ah-kjy47`): only silver, and only an order that
+/// would move some - or an `ALL` that finds none left, which still says it moves nothing
+/// (`ah-o9t1`).
+///
+/// A refusal the report proves and the month cannot undo is stated; one this month's orders may
+/// undo (`unsettled`) is a fact for neither, since LEAVE, ENTER, PROMOTE, MOVE, STUDY and BUILD all
+/// run before TRANSPORT (`rules/sequenceofevents`, `ah-kjjv`, `ah-nsz8`). A target the report
+/// cannot settle is a `not counted` line (`ah-9qzs`). A distance the map cannot measure is
+/// neither: the month's doubt says that one (`ah-7ale.5`).
+pub fn silver_working(issue: &TransportTargetIssue) -> Option<SilverWorking> {
+    if !issue.tag.eq_ignore_ascii_case("SILV") {
+        return None;
+    }
+    match issue.reason {
+        TransportTargetReason::EligibilityUnknown | TransportTargetReason::AcceptanceUnknown => {
+            (issue.amount > 0).then_some(SilverWorking::Uncounted)
+        }
+        TransportTargetReason::DistanceUnmeasured => None,
+        _ => {
+            ((issue.amount > 0 || issue.all) && !issue.unsettled).then_some(SilverWorking::Refused)
+        }
     }
 }
 
@@ -269,6 +293,7 @@ mod tests {
             distribute_delivers: false,
             all: false,
             sentence: String::new(),
+            silver_working: None,
         }
     }
 
@@ -480,5 +505,95 @@ mod tests {
             all_left_to_sharers_sentence(Transport, "NEW 2", "SILV", 0, 120),
             "This unit holds no SILV, so this TRANSPORT moves nothing. `TRANSPORT NEW 2 120 SILV` would draw on the 120 your sharing units hold."
         );
+    }
+
+    // `ah-kjy47`: which issues the SILVER working states as refused or lists as not counted is
+    // decided here once. Each case was pinned by `unitCellPopup.test.ts` while the selection lived
+    // in TypeScript, where it was fixed twice (`ah-nsz8`, `ah-o9t1`).
+    #[test]
+    fn the_silver_working_states_a_settled_refusal_of_silver() {
+        for reason in [
+            R::NotQuartermaster,
+            R::NotCaravanseraiOwner,
+            R::TooFarToAccept,
+            R::TooFarToShip,
+        ] {
+            assert_eq!(
+                silver_working(&issue("1162", 100, "SILV", reason)),
+                Some(SilverWorking::Refused),
+                "{reason:?}"
+            );
+        }
+        assert_eq!(
+            silver_working(&issue("1162", 100, "silv", R::SenderOwnsNoCaravanserai)),
+            Some(SilverWorking::Refused)
+        );
+    }
+
+    #[test]
+    fn the_silver_working_states_a_refused_all_that_finds_no_silver_left() {
+        // `ah-o9t1`: GIVE runs before TRANSPORT (`rules/sequenceofevents`), so the ALL finds 0.
+        let all = TransportTargetIssue {
+            all: true,
+            ..issue("1162", 0, "SILV", R::NotQuartermaster)
+        };
+        assert_eq!(silver_working(&all), Some(SilverWorking::Refused));
+        assert_eq!(
+            silver_working(&issue("1162", 0, "SILV", R::NotQuartermaster)),
+            None
+        );
+    }
+
+    #[test]
+    fn the_silver_working_states_no_refusal_the_month_may_undo() {
+        // `ah-kjjv`, `ah-nsz8`.
+        let unsettled = TransportTargetIssue {
+            unsettled: true,
+            ..issue("5122", 100, "SILV", R::NotQuartermaster)
+        };
+        assert_eq!(silver_working(&unsettled), None);
+        let unsettled_all = TransportTargetIssue {
+            all: true,
+            amount: 0,
+            ..unsettled
+        };
+        assert_eq!(silver_working(&unsettled_all), None);
+    }
+
+    #[test]
+    fn the_silver_working_leaves_out_unmeasured_distances_and_other_goods() {
+        assert_eq!(
+            silver_working(&issue("5121", 100, "SILV", R::DistanceUnmeasured)),
+            None
+        );
+        assert_eq!(
+            silver_working(&issue("1162", 100, "STON", R::NotQuartermaster)),
+            None
+        );
+        assert_eq!(
+            silver_working(&issue("1162", 100, "", R::NotQuartermaster)),
+            None
+        );
+        assert_eq!(
+            silver_working(&issue("999", 100, "STON", R::EligibilityUnknown)),
+            None
+        );
+    }
+
+    #[test]
+    fn the_silver_working_counts_none_of_a_target_the_report_cannot_settle() {
+        // `ah-9qzs`.
+        for reason in [R::EligibilityUnknown, R::AcceptanceUnknown] {
+            assert_eq!(
+                silver_working(&issue("999", 200, "SILV", reason)),
+                Some(SilverWorking::Uncounted),
+                "{reason:?}"
+            );
+            assert_eq!(
+                silver_working(&issue("999", 0, "SILV", reason)),
+                None,
+                "{reason:?}"
+            );
+        }
     }
 }
