@@ -14,7 +14,10 @@
 //!
 //! A call nobody answers within the relay's timeout fails as a tool error rather than hanging the
 //! client: the window may be closed, or still opening a game. A tool that waits on the player - a
-//! send that needs the faction password typed in - is given longer ([`Relay::allow_longer`]).
+//! send that needs the faction password typed in - says so in its own definition, with a
+//! `relayWait` of `player` or `unlimited`, and is given longer. The field is the relay's alone: it
+//! is never listed to a client. So the shell keeps no list of tool names, and renaming a tool in the
+//! frontend cannot drop its wait.
 //!
 //! The frontend is told when a call it was handed ends unanswered - the client cancelled it or went
 //! away, or the timeout passed - through the withdraw callback, so a prompt waiting on the player can
@@ -52,8 +55,10 @@ use rmcp::{ErrorData, RoleServer, ServerHandler};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{oneshot, watch};
 mod file;
+mod token;
 
 pub use file::write_assistant_file;
+pub use token::token_in;
 pub use tokio_util::sync::CancellationToken;
 
 /// One call a client made, as the frontend is handed it.
@@ -72,6 +77,46 @@ pub struct ToolCall {
 pub struct ToolAnswer {
     pub text: String,
     pub is_error: bool,
+}
+
+/// How long a call waits for the frontend before it fails, for a tool that declares no wait.
+/// Validation of a large turn can take a few seconds; anything much longer is a window that is not
+/// there.
+pub const CALL_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// How long a `player` tool may wait. The frontend's own clock gives the player five minutes (to
+/// type the password for a send); this is only the backstop past that and a slow upload.
+const PLAYER_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+
+/// How long a tool's calls may wait, as its definition declares in `relayWait`.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum RelayWait {
+    /// Waits on the player, who has the frontend's own clock: [`PLAYER_TIMEOUT`].
+    Player,
+    /// Waits until the player answers, however long that takes: the dialog has no clock, so the
+    /// relay must not bring one (ah-9vmbx.3).
+    Unlimited,
+}
+
+impl RelayWait {
+    fn timeout(&self) -> Duration {
+        match self {
+            Self::Player => PLAYER_TIMEOUT,
+            Self::Unlimited => Duration::MAX,
+        }
+    }
+}
+
+/// One tool as the frontend registers it: the MCP definition clients are listed, and the wait the
+/// relay alone reads.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Registered {
+    #[serde(flatten)]
+    tool: Tool,
+    #[serde(default)]
+    relay_wait: Option<RelayWait>,
 }
 
 type Dispatch = dyn Fn(ToolCall) + Send + Sync;
@@ -136,15 +181,6 @@ impl Relay {
         })
     }
 
-    /// Lets calls to `tool` wait `timeout` rather than the relay's own: a tool that waits on the
-    /// player rather than on the frontend's arithmetic.
-    pub fn allow_longer(&self, tool: &str, timeout: Duration) {
-        self.longer
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .insert(tool.to_string(), timeout);
-    }
-
     fn timeout_for(&self, tool: &str) -> Duration {
         self.longer
             .lock()
@@ -157,14 +193,29 @@ impl Relay {
     /// Replaces the tool list with `tools`, an array of MCP tool definitions, and ends every call
     /// still waiting: tools are registered when a window starts, so one that registers again after
     /// a reload is not the window those calls were handed to. Every client listening for changes
-    /// is told the tools changed.
+    /// is told the tools changed. A definition's `relayWait` sets how long calls to it may wait;
+    /// one that declares none waits the relay's own timeout.
     ///
     /// # Errors
     ///
     /// When `tools` is not an array of tool definitions; the list is then left as it was.
     pub fn set_tools(&self, tools: &serde_json::Value) -> Result<(), String> {
-        let parsed: Vec<Tool> = serde_json::from_value(tools.clone())
+        let parsed: Vec<Registered> = serde_json::from_value(tools.clone())
             .map_err(|error| format!("tools could not be read: {error}"))?;
+        *self
+            .longer
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = parsed
+            .iter()
+            .filter_map(|registered| {
+                let wait = registered.relay_wait.as_ref()?;
+                Some((registered.tool.name.to_string(), wait.timeout()))
+            })
+            .collect();
+        let parsed: Vec<Tool> = parsed
+            .into_iter()
+            .map(|registered| registered.tool)
+            .collect();
         *self
             .tools
             .write()

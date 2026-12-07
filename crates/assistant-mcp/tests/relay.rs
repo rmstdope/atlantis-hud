@@ -304,14 +304,22 @@ async fn an_answered_call_is_never_withdrawn() {
     );
 }
 
-#[tokio::test]
-async fn a_tool_allowed_longer_outlives_the_default_timeout() {
-    let mut server = a_server(Duration::from_millis(100)).await;
-    server
-        .relay
-        .allow_longer("get_unit", Duration::from_secs(10));
-    let url = server.url.clone();
+/// `get_unit` registered again, declaring how long the relay lets a call to it wait.
+fn get_unit_waiting(wait: Option<&str>) -> Value {
+    let mut tool = json!({
+        "name": "get_unit",
+        "description": "One unit.",
+        "inputSchema": { "type": "object", "properties": {} }
+    });
+    if let Some(wait) = wait {
+        tool["relayWait"] = json!(wait);
+    }
+    json!([tool])
+}
 
+/// Calls `get_unit`, answers it after `delay`, and returns the call's result.
+async fn answered_after(server: &mut Server, delay: Duration, text: &str) -> Value {
+    let url = server.url.clone();
     let pending = tokio::spawn(async move {
         rpc(
             &url,
@@ -321,47 +329,86 @@ async fn a_tool_allowed_longer_outlives_the_default_timeout() {
         .await
     });
     let call = server.calls.recv().await.expect("the call is dispatched");
-    tokio::time::sleep(Duration::from_millis(400)).await;
-    assert!(server.relay.answer(
+    tokio::time::sleep(delay).await;
+    server.relay.answer(
         call.id,
         ToolAnswer {
-            text: "Sent".to_string(),
-            is_error: false
-        }
-    ));
+            text: text.to_string(),
+            is_error: false,
+        },
+    );
+    pending.await.expect("the request completes")
+}
 
-    let answer = pending.await.expect("the request completes");
+#[tokio::test]
+async fn a_tool_declared_to_wait_on_the_player_outlives_the_default_timeout() {
+    let mut server = a_server(Duration::from_millis(100)).await;
+    server
+        .relay
+        .set_tools(&get_unit_waiting(Some("player")))
+        .expect("tools register");
+
+    let answer = answered_after(&mut server, Duration::from_millis(400), "Sent").await;
+
     assert_eq!(answer["result"]["content"][0]["text"], "Sent");
 }
 
 #[tokio::test]
-async fn a_tool_allowed_forever_waits_and_is_answered() {
+async fn a_tool_declared_unlimited_waits_and_is_answered() {
     // A fetch waits on the player with no time limit at all (ah-9vmbx.3): the largest duration
     // there is must neither overflow the deadline nor end the call.
     let mut server = a_server(Duration::from_millis(100)).await;
-    server.relay.allow_longer("get_unit", Duration::MAX);
-    let url = server.url.clone();
+    server
+        .relay
+        .set_tools(&get_unit_waiting(Some("unlimited")))
+        .expect("tools register");
 
-    let pending = tokio::spawn(async move {
-        rpc(
-            &url,
-            "tools/call",
-            json!({ "name": "get_unit", "arguments": {} }),
-        )
-        .await
-    });
-    let call = server.calls.recv().await.expect("the call is dispatched");
-    tokio::time::sleep(Duration::from_millis(400)).await;
-    assert!(server.relay.answer(
-        call.id,
-        ToolAnswer {
-            text: "Fetched".to_string(),
-            is_error: false
-        }
-    ));
+    let answer = answered_after(&mut server, Duration::from_millis(400), "Fetched").await;
 
-    let answer = pending.await.expect("the request completes");
     assert_eq!(answer["result"]["content"][0]["text"], "Fetched");
+}
+
+#[tokio::test]
+async fn registering_again_without_the_wait_drops_it() {
+    let mut server = a_server(Duration::from_millis(100)).await;
+    server
+        .relay
+        .set_tools(&get_unit_waiting(Some("unlimited")))
+        .expect("tools register");
+    server
+        .relay
+        .set_tools(&get_unit_waiting(None))
+        .expect("tools register again");
+
+    let answer = answered_after(&mut server, Duration::from_millis(400), "Too late").await;
+
+    assert_eq!(answer["result"]["isError"], true);
+}
+
+#[tokio::test]
+async fn a_declared_wait_is_not_listed_to_clients() {
+    let server = a_server(Duration::from_secs(30)).await;
+    server
+        .relay
+        .set_tools(&get_unit_waiting(Some("player")))
+        .expect("tools register");
+
+    let listed = rpc(&server.url, "tools/list", json!({})).await;
+
+    let tool = &listed["result"]["tools"][0];
+    assert_eq!(tool["name"], "get_unit");
+    assert!(tool.get("relayWait").is_none(), "listed {tool}");
+}
+
+#[tokio::test]
+async fn an_unknown_wait_is_refused_and_the_tools_are_kept() {
+    let server = a_server(Duration::from_secs(30)).await;
+
+    let refused = server.relay.set_tools(&get_unit_waiting(Some("forever")));
+
+    assert!(refused.is_err());
+    let listed = rpc(&server.url, "tools/list", json!({})).await;
+    assert_eq!(listed["result"]["tools"][0]["name"], "get_unit");
 }
 
 #[tokio::test]
