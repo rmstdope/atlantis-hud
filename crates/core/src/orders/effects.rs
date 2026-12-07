@@ -3035,6 +3035,11 @@ struct Working {
     /// the two say the same thing (`ah-19f7`). Filled by `apply_item_effects`, read by
     /// `warned_goods`.
     nothing_to_ship: std::collections::BTreeSet<(usize, usize)>,
+    /// `(sender index, 1-based document line)` of every exact shipment of goods its sharers lend
+    /// to, with the ledger's draw resolved to rows ([`super::semantics::Ledger::shipment_draws`],
+    /// `ah-653s5`). Filled by `apply_item_effects`, read by `apply_transport_phase`: this walk
+    /// applies the draw, and never works out on its own who lends a shipment what.
+    shipment_draws: BTreeMap<(usize, usize), LedgerDraw>,
     /// Every unit id the report names, ours and everyone else's. A target in here but not in
     /// `by_id` is a unit we can see and cannot project; one in neither is what the hover calls
     /// "which your report does not show" (`ah-bxgs`).
@@ -3075,6 +3080,19 @@ enum TransportTargetOutcome {
     /// One of ours, with the quartermaster skill, owning a Caravanserai: the goods go.
     Eligible,
     Refused(TransportTargetReason),
+}
+
+/// [`super::semantics::ShipmentDraw`] with each sharer resolved to its row (`ah-653s5`).
+#[derive(Debug, Clone)]
+struct LedgerDraw {
+    tag: String,
+    sharers: Vec<(usize, i64)>,
+}
+
+impl LedgerDraw {
+    fn total(&self) -> i64 {
+        self.sharers.iter().map(|(_, lent)| lent).sum()
+    }
 }
 
 /// One `TRANSPORT`/`DISTRIBUTE` order, held until the month's other orders have been worked out
@@ -3189,6 +3207,7 @@ impl Working {
             refused_shipments: std::collections::BTreeSet::new(),
             unshipped_silver: BTreeMap::new(),
             nothing_to_ship: std::collections::BTreeSet::new(),
+            shipment_draws: BTreeMap::new(),
             shipping,
             known_units,
             shown_in_region,
@@ -3413,6 +3432,7 @@ impl Working {
             }
             return;
         }
+        let mut draws = Vec::new();
         for (index, unit) in self.units.iter().enumerate() {
             let Some(effect) = effects.get(&super::semantics::unit_key(
                 &unit.unit.region_id,
@@ -3435,7 +3455,14 @@ impl Working {
                     self.nothing_to_ship.insert((index, line));
                 }
             }
+            for (line, draw) in &effect.shipment_draws {
+                if let Ok(line) = usize::try_from(*line) {
+                    let draw = self.ledger_draw(index, draw);
+                    draws.push(((index, line), draw));
+                }
+            }
         }
+        self.shipment_draws.extend(draws);
         // Cloned before the loop: `self.units` is borrowed mutably by it.
         let ruleset = std::sync::Arc::clone(&self.ruleset);
         for unit in &mut self.units {
@@ -4531,24 +4558,6 @@ impl Working {
                 .entry(pending.sender)
                 .or_insert_with(|| self.units[pending.sender].unit.items.clone());
         }
-        // The sharers each sender's exact shipments may draw on, and what they hold as the phase
-        // opens: an exact amount is cut to `Unit::GetSharedNum` and spent with
-        // `Unit::ConsumeShared` (../Atlantis `runorders.cpp`, `RunTransportOrders`;
-        // `rules/share`; `ah-iidht`). A sharer's goods move once in a phase like anybody's, so
-        // they are read from the same allowance.
-        let mut lenders_of: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        for pending in pending {
-            if matches!(pending.amount, super::forms::Amount::Exact(_))
-                && !lenders_of.contains_key(&pending.sender)
-            {
-                lenders_of.insert(pending.sender, self.lending_sharers(pending.sender));
-            }
-        }
-        for &lender in lenders_of.values().flatten() {
-            allowance
-                .entry(lender)
-                .or_insert_with(|| self.units[lender].unit.items.clone());
-        }
 
         for pending in pending {
             // The sender's month cannot pay the bill, so the game ships nothing
@@ -4567,30 +4576,21 @@ impl Working {
             // No GIVE permission is asked: `TRANSPORT` has its own gate, `can_be_transported`,
             // checked below - the two lists are not the same (`rules/economy_transport` refuses
             // mounts, and `data/horse` does not say a horse cannot be given).
-            // An exact amount counts the sharers' goods too, men and silver excepted: men are
-            // never pooled (`pooled_items`), and an exact silver shipment's draw is the SILVER
-            // column's (`ah-9yvv`). `ALL` ships the sender's own alone (`amt = u->items.GetNum`).
-            let lenders: Vec<usize> = match pending.amount {
-                super::forms::Amount::Exact(_) => {
-                    lenders_of.get(&pending.sender).cloned().unwrap_or_default()
+            // What the sharers lend an exact amount is the ledger's draw, applied here and never
+            // worked out again (`ah-653s5`); `ALL` ships the sender's own alone
+            // (`amt = u->items.GetNum`), and the ledger records no draw for it.
+            let draw = self
+                .shipment_draws
+                .get(&(pending.sender, pending.line))
+                .cloned();
+            let moving = match &draw {
+                Some(draw) => {
+                    let mut pooled = held.clone();
+                    let name = self.draw_name(draw, &held);
+                    add_item(&mut pooled, &name, &draw.tag, draw.total());
+                    self.tags_moved_from(&pooled, &pending.what, &pending.amount)
                 }
-                _ => Vec::new(),
-            };
-            let moving = if lenders.is_empty() {
-                self.tags_moved_from(&held, &pending.what, &pending.amount)
-            } else {
-                let mut pooled = held.clone();
-                for lender in &lenders {
-                    for item in allowance.get(lender).into_iter().flatten() {
-                        if item.amount > 0
-                            && !self.ruleset.is_man(&item.tag)
-                            && !item.tag.eq_ignore_ascii_case(SILVER_TAG)
-                        {
-                            add_item(&mut pooled, &item.name, &item.tag, item.amount);
-                        }
-                    }
-                }
-                self.tags_moved_from(&pooled, &pending.what, &pending.amount)
+                None => self.tags_moved_from(&held, &pending.what, &pending.amount),
             };
             if refused_for_fee {
                 // The engine spends the goods with `Unit::ConsumeShared` before it judges the fee,
@@ -4598,8 +4598,8 @@ impl Working {
                 // (`u->items.SetNum(t->item, u->items.GetNum(t->item)+amt)`, ../Atlantis
                 // `runorders.cpp`, `RunTransportOrders`): what was drawn on the sharers ends on the
                 // sender, and the sender's own never leaves it (`ah-b7g4d`).
-                if !lenders.is_empty() {
-                    self.return_refused_draws(pending, &mut allowance, &lenders, moving);
+                if let Some(draw) = &draw {
+                    self.return_refused_draws(pending, &mut allowance, draw, &held);
                 }
                 continue;
             }
@@ -4752,21 +4752,26 @@ impl Working {
                     ));
                     continue;
                 }
-                // The sender's own stock goes first, and what it lacks is drawn on the sharers in
-                // report order (`Unit::ConsumeShared`, `ah-iidht`); with no sharer to draw on the
+                // The sender's own stock goes first, and what it lacks is the ledger's draw on the
+                // sharers (`Unit::ConsumeShared`, `ah-iidht`, `ah-653s5`); with no draw the
                 // sender's own allowance already bounds `moved`.
-                let own = if lenders.is_empty() {
+                let lent: &[(usize, i64)] = match &draw {
+                    Some(draw) if draw.tag.eq_ignore_ascii_case(&tag) => &draw.sharers,
+                    _ => &[],
+                };
+                let own = if lent.is_empty() {
                     moved
                 } else {
+                    let owed: i64 = lent.iter().map(|(_, take)| take).sum();
                     allowance
                         .get(&pending.sender)
                         .and_then(|allowed| {
                             find_item(&self.ruleset, allowed, &tag).map(|at| allowed[at].amount)
                         })
                         .unwrap_or(0)
-                        .clamp(0, moved)
+                        .clamp(0, (moved - owed).max(0))
                 };
-                if own > 0 || lenders.is_empty() {
+                if own > 0 || lent.is_empty() {
                     // Re-resolved by tag rather than kept from the snapshot, exactly as `give`
                     // does: an earlier transport in this same document may have emptied a stock
                     // ahead of this one and shifted every index after it.
@@ -4786,7 +4791,11 @@ impl Working {
                         }
                     }
                 }
-                let draws = self.draw_on_sharers(&mut allowance, &lenders, &tag, moved - own);
+                // A sharer holding less here than the ledger drew is the two walks' stocks
+                // disagreeing, not a rule this walk decides: the loan is cut to what the row
+                // holds and the sender does not make up the gap, so the shortfall shows on the
+                // sent figure rather than being papered over (`ah-653s5`).
+                let draws = self.take_draws(&mut allowance, lent, &tag);
                 let moved = own + draws.iter().map(|(_, take)| take).sum::<i64>();
                 sent[pending.sender].push((
                     pending.sequence,
@@ -4877,43 +4886,72 @@ impl Working {
         }
     }
 
-    /// What `owing` of `tag` the sharers make up, in report order and each bounded by what it
-    /// still holds and what this phase still lets it move (`Unit::ConsumeShared`, `ah-iidht`).
-    /// Each draw is taken off the sharer's live stock and its allowance alike.
-    fn draw_on_sharers(
+    /// The ledger's draws on the sharers for one shipment of `tag`, applied: each taken off the
+    /// sharer's live stock, and off its allowance where it has one - a sharer that ships this
+    /// phase too moves its goods only once in it (`ah-d0ku`). Bounded by what the sharer holds,
+    /// so a row is never driven below none; returns what each actually gave (`ah-653s5`).
+    fn take_draws(
         &mut self,
         allowance: &mut BTreeMap<usize, Vec<crate::report::model::ItemAmount>>,
-        lenders: &[usize],
+        lent: &[(usize, i64)],
         tag: &str,
-        mut owing: i64,
     ) -> Vec<(usize, i64)> {
         let mut draws: Vec<(usize, i64)> = Vec::new();
-        for &lender in lenders {
-            if owing <= 0 {
-                break;
-            }
-            let Some(allowed) = allowance.get_mut(&lender) else {
-                continue;
-            };
-            let Some(at) = find_item(&self.ruleset, allowed, tag) else {
-                continue;
-            };
+        for &(lender, owed) in lent {
             let Some(live) = find_item(&self.ruleset, &self.units[lender].unit.items, tag) else {
                 continue;
             };
-            let take = allowed[at]
-                .amount
-                .min(self.units[lender].unit.items[live].amount)
-                .clamp(0, owing);
+            let take = owed.min(self.units[lender].unit.items[live].amount).max(0);
             if take == 0 {
                 continue;
             }
-            take_item(allowed, at, take);
             take_item(&mut self.units[lender].unit.items, live, take);
-            owing -= take;
+            if let Some(allowed) = allowance.get_mut(&lender) {
+                if let Some(at) = find_item(&self.ruleset, allowed, tag) {
+                    take_item(allowed, at, take.min(allowed[at].amount));
+                }
+            }
             draws.push((lender, take));
         }
         draws
+    }
+
+    /// The ledger's draw for one of `sender`'s shipments, with each sharer's unit id resolved to
+    /// its row: the one in the sender's hex first, as the ledger walked it, else the only row of
+    /// that number. A sharer no row carries is left out - there is nothing here to take from.
+    fn ledger_draw(&self, sender: usize, draw: &super::semantics::ShipmentDraw) -> LedgerDraw {
+        let region = &self.units[sender].unit.region_id;
+        let sharers = draw
+            .sharers
+            .iter()
+            .filter_map(|(unit_id, lent)| {
+                self.units
+                    .iter()
+                    .position(|other| {
+                        other.unit.region_id == *region && other.unit.unit_id == *unit_id
+                    })
+                    .or_else(|| self.by_id.get(unit_id).copied())
+                    .map(|row| (row, *lent))
+            })
+            .collect();
+        LedgerDraw {
+            tag: draw.tag.clone(),
+            sharers,
+        }
+    }
+
+    /// The name the drawn goods go by: the sender's own, else the first sharer's, else the tag.
+    fn draw_name(&self, draw: &LedgerDraw, held: &[crate::report::model::ItemAmount]) -> String {
+        std::iter::once(held)
+            .chain(
+                draw.sharers
+                    .iter()
+                    .map(|(row, _)| self.units[*row].unit.items.as_slice()),
+            )
+            .find_map(|items| {
+                find_item(&self.ruleset, items, &draw.tag).map(|at| items[at].name.clone())
+            })
+            .unwrap_or_else(|| draw.tag.clone())
     }
 
     /// A loan on each sharer's row for `sender`'s shipment to `receiver`, and the matching draw on
@@ -4966,17 +5004,20 @@ impl Working {
         }
     }
 
-    /// A shipment refused for its fee: what the sender lacked is drawn on the sharers as the
-    /// shipment would have drawn it, and lands on the sender, where the engine leaves it
-    /// (`ah-b7g4d`). Nothing is sent and nothing arrives. The returned goods are not added to the
+    /// A shipment refused for its fee: the ledger's draw on the sharers is taken as the shipment
+    /// would have taken it, and lands on the sender, where the engine leaves it (`ah-b7g4d`,
+    /// `ah-653s5`). Nothing is sent and nothing arrives. The returned goods are not added to the
     /// sender's allowance: they have already moved this phase (`ah-d0ku`).
     fn return_refused_draws(
         &mut self,
         pending: &PendingTransport,
         allowance: &mut BTreeMap<usize, Vec<crate::report::model::ItemAmount>>,
-        lenders: &[usize],
-        moving: Vec<(String, String, i64)>,
+        draw: &LedgerDraw,
+        held: &[crate::report::model::ItemAmount],
     ) {
+        if !self.ruleset.can_be_transported(&draw.tag) {
+            return;
+        }
         let receiver_party = pending.receiver.map_or_else(
             || ItemChangeParty {
                 unit_id: pending.to.clone(),
@@ -4985,37 +5026,26 @@ impl Working {
             },
             |receiver| self.units[receiver].as_party(),
         );
-        for (name, tag, moved) in moving {
-            if !self.ruleset.can_be_transported(&tag) {
-                continue;
-            }
-            let own = allowance
-                .get(&pending.sender)
-                .and_then(|allowed| {
-                    find_item(&self.ruleset, allowed, &tag).map(|at| allowed[at].amount)
-                })
-                .unwrap_or(0)
-                .clamp(0, moved);
-            let draws = self.draw_on_sharers(allowance, lenders, &tag, moved - own);
-            let drawn: i64 = draws.iter().map(|(_, take)| take).sum();
-            if drawn == 0 {
-                continue;
-            }
-            add_item(
-                &mut self.units[pending.sender].unit.items,
-                &name,
-                &tag,
-                drawn,
-            );
-            self.record_sharer_draws(
-                pending.sender,
-                &draws,
-                &name,
-                &tag,
-                &receiver_party,
-                ItemChangeCause::LentForRefusedTransport,
-            );
+        let name = self.draw_name(draw, held);
+        let draws = self.take_draws(allowance, &draw.sharers, &draw.tag);
+        let drawn: i64 = draws.iter().map(|(_, take)| take).sum();
+        if drawn == 0 {
+            return;
         }
+        add_item(
+            &mut self.units[pending.sender].unit.items,
+            &name,
+            &draw.tag,
+            drawn,
+        );
+        self.record_sharer_draws(
+            pending.sender,
+            &draws,
+            &name,
+            &draw.tag,
+            &receiver_party,
+            ItemChangeCause::LentForRefusedTransport,
+        );
     }
 
     /// The units that lend `source` what it spends: every *other* unit of its faction in its
@@ -16578,6 +16608,67 @@ mod tests {
             "drawn on the sharer, and never sent"
         );
         assert!(sender.transport_sent.is_empty(), "nothing shipped");
+    }
+
+    /// `ah-653s5`, on the real report: who lends a shipment what is the ledger's answer alone, and
+    /// the ITEMS preview applies it. In g3-f42-t82's mountain (36,4) Transporter (5480), holding no
+    /// wood, ships an exact 100 to Njosn (4670), the Quartermaster owning the Caravanserai there.
+    /// `Unit::ConsumeShared` spends what the sender lacks from each sharer in report order
+    /// (../Atlantis `runorders.cpp`, `RunTransportOrders`; `rules/share`): all 78 of Lone Rider
+    /// 35,1 (16578), then 22 of Lone Rider 38,0 (16340)'s 60. Every loan the preview shows is the
+    /// ledger's draw for that sharer, so the two walks cannot disagree.
+    #[test]
+    fn the_preview_lends_exactly_what_the_ledger_draws_on_a_real_turn() {
+        let text = atlantis_hud_fixtures::G3_F42_T82.text;
+        let orders = "unit 5480\nTRANSPORT 4670 100 WOOD\n";
+
+        let mut cache = ReportCache::new();
+        let ruleset = cache.ruleset(RULESET).expect("the ruleset loads");
+        let parsed = cache.classified(text, RULESET);
+        let effects = super::super::semantics::item_effects(
+            &parsed,
+            orders,
+            Some(ruleset.as_ref()),
+            &super::super::semantics::CheckOptions::default(),
+        );
+        let drawn: Vec<(String, i64)> = effects
+            .iter()
+            .find(|(key, _)| key.unit_id == "5480")
+            .and_then(|(_, unit)| unit.shipment_draws.get(&2))
+            .map(|draw| draw.sharers.clone())
+            .unwrap_or_default();
+        assert_eq!(
+            drawn,
+            vec![("16578".to_string(), 78), ("16340".to_string(), 22)],
+            "the ledger's draw"
+        );
+
+        let response =
+            preview_orders_for_remembered_report(&mut cache, RULESET, text, "[]", orders)
+                .expect("the ruleset loads");
+        let lent: Vec<(String, i64)> = ["16578", "16340"]
+            .into_iter()
+            .map(|sharer| {
+                let loan: i64 = reach_unit(&response, sharer)
+                    .item_changes
+                    .iter()
+                    .filter(|change| {
+                        change.tag == "WOOD" && change.cause == ItemChangeCause::LentForTransport
+                    })
+                    .map(|change| -change.delta)
+                    .sum();
+                (sharer.to_string(), loan)
+            })
+            .collect();
+        assert_eq!(lent, drawn, "the preview lends what the ledger draws");
+        assert_eq!(reach_held(&response, "16578", "WOOD"), 0);
+        assert_eq!(reach_held(&response, "16340", "WOOD"), 38);
+        let sent: Vec<(i64, &str)> = reach_unit(&response, "5480")
+            .transport_sent
+            .iter()
+            .map(|sent| (sent.amount, sent.tag.as_str()))
+            .collect();
+        assert_eq!(sent, vec![(100, "WOOD")]);
     }
 
     #[test]
