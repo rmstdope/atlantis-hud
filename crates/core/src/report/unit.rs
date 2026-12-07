@@ -45,7 +45,8 @@ const SECTION_LABELS: &[(&str, &str)] = &[
 /// Where an engine sentence begins inside a section's text: a `". "` and then a capital letter.
 ///
 /// No section's contents hold that shape - skill and spell names are lower case, the rest are
-/// numbers or a lower-case `and`-joined list after `Has visited` - so one found there is a sentence
+/// numbers, and the region names after `Has visited` are joined by `, ` and ` and `, never by
+/// `". "` (`unit.cpp`, `Unit::WriteReport`) - so one found there is a sentence
 /// [`SECTION_LABELS`] does not list. The head is never searched: a unit or faction name may well
 /// read `Advanced Carpentry Inc. (13762)`.
 fn unknown_sentence_start(section: &str) -> Option<usize> {
