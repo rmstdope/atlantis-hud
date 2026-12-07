@@ -124,8 +124,9 @@ pub fn silver_working(issue: &TransportTargetIssue) -> Option<SilverWorking> {
             (issue.amount > 0).then_some(SilverWorking::Uncounted)
         }
         TransportTargetReason::DistanceUnmeasured => None,
-        _ => ((issue.amount > 0 || issue.all) && !issue.unsettled)
-            .then_some(SilverWorking::Refused),
+        _ => {
+            ((issue.amount > 0 || issue.all) && !issue.unsettled).then_some(SilverWorking::Refused)
+        }
     }
 }
 
@@ -511,7 +512,11 @@ mod tests {
     // in TypeScript, where it was fixed twice (`ah-nsz8`, `ah-o9t1`).
     #[test]
     fn the_silver_working_states_a_settled_refusal_of_silver() {
-        for reason in [R::NotQuartermaster, R::NotCaravanseraiOwner, R::TooFarToAccept] {
+        for reason in [
+            R::NotQuartermaster,
+            R::NotCaravanseraiOwner,
+            R::TooFarToAccept,
+        ] {
             assert_eq!(
                 silver_working(&issue("1162", 100, "SILV", reason)),
                 Some(SilverWorking::Refused),
@@ -532,7 +537,10 @@ mod tests {
             ..issue("1162", 0, "SILV", R::NotQuartermaster)
         };
         assert_eq!(silver_working(&all), Some(SilverWorking::Refused));
-        assert_eq!(silver_working(&issue("1162", 0, "SILV", R::NotQuartermaster)), None);
+        assert_eq!(
+            silver_working(&issue("1162", 0, "SILV", R::NotQuartermaster)),
+            None
+        );
     }
 
     #[test]
@@ -553,10 +561,22 @@ mod tests {
 
     #[test]
     fn the_silver_working_leaves_out_unmeasured_distances_and_other_goods() {
-        assert_eq!(silver_working(&issue("5121", 100, "SILV", R::DistanceUnmeasured)), None);
-        assert_eq!(silver_working(&issue("1162", 100, "STON", R::NotQuartermaster)), None);
-        assert_eq!(silver_working(&issue("1162", 100, "", R::NotQuartermaster)), None);
-        assert_eq!(silver_working(&issue("999", 100, "STON", R::EligibilityUnknown)), None);
+        assert_eq!(
+            silver_working(&issue("5121", 100, "SILV", R::DistanceUnmeasured)),
+            None
+        );
+        assert_eq!(
+            silver_working(&issue("1162", 100, "STON", R::NotQuartermaster)),
+            None
+        );
+        assert_eq!(
+            silver_working(&issue("1162", 100, "", R::NotQuartermaster)),
+            None
+        );
+        assert_eq!(
+            silver_working(&issue("999", 100, "STON", R::EligibilityUnknown)),
+            None
+        );
     }
 
     #[test]
@@ -568,7 +588,11 @@ mod tests {
                 Some(SilverWorking::Uncounted),
                 "{reason:?}"
             );
-            assert_eq!(silver_working(&issue("999", 0, "SILV", reason)), None, "{reason:?}");
+            assert_eq!(
+                silver_working(&issue("999", 0, "SILV", reason)),
+                None,
+                "{reason:?}"
+            );
         }
     }
 }
