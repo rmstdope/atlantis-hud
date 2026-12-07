@@ -204,6 +204,11 @@ pub const ATLACLIENT_T16: AtlaClientMap =
 /// Every committed AtlaClient map, for the lockstep test and for anything that walks them all.
 pub const ALL_ATLACLIENT_MAPS: &[&AtlaClientMap] = &[&ATLACLIENT_T16];
 
+/// A map exported by Atlantis Little Helper (the "AH" client) from its *Export Hexes* dialog, as it
+/// writes one by default: the game's own region blocks with no report header and no turn stamp, so
+/// it names neither a faction nor a turn (ah-9aa9o). See `tests/fixtures/alh/README.md`.
+pub const ALH_EXPORT: &str = include_str!("../../../tests/fixtures/alh/alh-export.txt");
+
 /// The shipped ruleset, `config/public/ruleset.json`, which the tests parse against.
 pub const RULESET_JSON: &str = include_str!("../../../config/public/ruleset.json");
 

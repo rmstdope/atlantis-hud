@@ -85,7 +85,7 @@ export type BatchStep =
        * Which kind of map it was. Only the per-file summary line reads it: the headline counts
        * every map export together, because an AtlaClient map is one.
        */
-      source: "ours" | "atlaClient";
+      source: "ours" | "atlaClient" | "alh";
     }
   /**
    * An ally's mage sheet: its mages are stored, and nothing about the turn on screen moves. Never
@@ -235,7 +235,7 @@ export function planReportBatch(
     index: number;
     candidate: BatchCandidate;
     turnNumber: number;
-    source: "ours" | "atlaClient";
+    source: "ours" | "atlaClient" | "alh";
   }[] = [];
   // Mage sheets that named a faction and a turn and are not the viewer's own. Held back for the
   // same reason map exports are: whether one is superseded depends on every other sheet in the
@@ -322,6 +322,17 @@ export function planReportBatch(
         continue;
       }
       mapExports.push({ index, candidate, turnNumber: ages.fileTurn, source: "atlaClient" });
+      continue;
+    }
+    // So is a map exported by Atlantis Little Helper, which names no faction and no turn at all, so
+    // the report rules would skip it for the first (gh-2064). Recognition required a hex, and its
+    // hexes are added as turn 0, which is all the turn it has.
+    if (candidate.source !== null && candidate.source.kind === "alhMap") {
+      if (viewer.factionId === null) {
+        skipped.push({ index, fileName: candidate.fileName, reason: MAP_EXPORT_NEEDS_A_MAP });
+        continue;
+      }
+      mapExports.push({ index, candidate, turnNumber: 0, source: "alh" });
       continue;
     }
     // Whether a report can be imported at all is one rule, shared with the single-file path -

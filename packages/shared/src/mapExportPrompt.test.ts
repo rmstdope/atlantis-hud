@@ -27,10 +27,44 @@ function pending(overrides: Partial<PendingMapExport> = {}): PendingMapExport {
     newHexes: 3,
     level: 1,
     atlaClient: null,
+    alh: false,
     viewer: { factionId: "95", factionLabel: "Borg TNG (95)", turnNumber: 71 },
     ...overrides
   };
 }
+
+describe("mapExportPromptCopy, for a map exported by Atlantis Little Helper", () => {
+  const alh = (overrides: Partial<PendingMapExport> = {}) =>
+    pending({
+      fileName: "map.0612",
+      incomingFactionLabel: "Atlantis Little Helper",
+      incomingTurn: 0,
+      alh: true,
+      ...overrides
+    });
+
+  it("names the client, says the hexes are undated, and what Add to map does", () => {
+    expect(mapExportPromptParagraphs(alh())).toEqual([
+      {
+        text: "map.0612 is a map exported from Atlantis Little Helper. It holds 12 hexes, 3 of them new to your map.",
+        dim: false
+      },
+      { text: "It does not say when its hexes were seen, so they are added as turn 0.", dim: true },
+      {
+        text:
+          "Add to map takes every hex your own map does not already know more recently. " +
+          "You stay on Borg TNG (95), turn 71, and nothing you have is replaced.",
+        dim: false
+      }
+    ]);
+  });
+
+  it("speaks of one hex in the singular", () => {
+    expect(mapExportPromptCopy(alh({ totalHexes: 1, newHexes: 1 }))[1]).toBe(
+      "It does not say when its hex was seen, so it is added as turn 0."
+    );
+  });
+});
 
 describe("mapExportPromptCopy", () => {
   it("names an ally's file, its faction and its turn", () => {

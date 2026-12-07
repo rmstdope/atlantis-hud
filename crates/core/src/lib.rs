@@ -581,6 +581,20 @@ pub fn reject_atlaclient_map(parsed: &ReportParseResult) -> Option<String> {
     None
 }
 
+/// Whether this file is a map exported by Atlantis Little Helper ([`report::alh`]): hexes, and no
+/// header naming a faction or a turn.
+///
+/// Judged on the parse rather than on a marker, because ALH writes none. Asked after our own
+/// marker and AtlaClient's stamp, so a file carrying either is that instead. A file with no hexes
+/// is not one - it is not a map of anything - and keeps the ordinary report refusal. The shell's
+/// `isAlhMap` (`packages/shared/src/alhImport.ts`) asks the same of its own parse.
+#[must_use]
+pub fn is_alh_map(parsed: &ReportParseResult) -> bool {
+    parsed.turn_header.is_none()
+        && parsed.detected_factions.is_empty()
+        && !parsed.regions.is_empty()
+}
+
 /// What a merge should do with one file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MergePlan {
@@ -600,6 +614,10 @@ pub enum MergePlan {
         file_turn: u32,
         ages: std::collections::BTreeMap<String, u32>,
     },
+    /// A map exported by Atlantis Little Helper: merged as a map export whose every hex is turn 0,
+    /// since the file says nothing of when it saw them, and filed under
+    /// [`report::alh::ALH_SOURCE_ID`] because it names no faction.
+    AlhMap,
 }
 
 /// Applies a merge plan to the sightings the viewer already holds.
@@ -628,6 +646,12 @@ pub fn apply_merge_plan(
                 existing, incoming, *file_turn, ages,
             ))
         }
+        MergePlan::AlhMap => Ok(report::merge::merge_map_export_into_sightings(
+            existing,
+            incoming,
+            0,
+            &std::collections::BTreeMap::new(),
+        )),
     }
 }
 
@@ -642,9 +666,10 @@ pub fn units_for_merge_plan(
 ) -> Vec<report::model::ReportUnit> {
     match plan {
         MergePlan::AlliedReport => report::merge::merged_report_units(incoming),
-        MergePlan::Refused(_) | MergePlan::MapExport { .. } | MergePlan::AtlaClientMap { .. } => {
-            Vec::new()
-        }
+        MergePlan::Refused(_)
+        | MergePlan::MapExport { .. }
+        | MergePlan::AtlaClientMap { .. }
+        | MergePlan::AlhMap => Vec::new(),
     }
 }
 
@@ -652,7 +677,9 @@ pub fn units_for_merge_plan(
 ///
 /// An AtlaClient map names no faction — that is normal rather than a fault — so its provenance row
 /// is filed under [`report::atlaclient::ATLACLIENT_SOURCE_ID`] and named after the turn it was
-/// written on. `None` for every other plan, which means "read the ally from the report" as before.
+/// written on; an Atlantis Little Helper map names neither, and is filed under
+/// [`report::alh::ALH_SOURCE_ID`]. `None` for every other plan, which means "read the ally from
+/// the report" as before.
 ///
 /// It lives here rather than in either adapter because both must file it the same way, and because
 /// the reserved id is the one thing that keeps the row from being mistaken for a faction number.
@@ -662,6 +689,10 @@ pub fn reserved_merge_identity(plan: &MergePlan) -> Option<(String, String)> {
         MergePlan::AtlaClientMap { file_turn, .. } => Some((
             report::atlaclient::ATLACLIENT_SOURCE_ID.to_string(),
             format!("AtlaClient, turn {file_turn}"),
+        )),
+        MergePlan::AlhMap => Some((
+            report::alh::ALH_SOURCE_ID.to_string(),
+            report::alh::ALH_SOURCE_NAME.to_string(),
         )),
         _ => None,
     }
@@ -708,6 +739,12 @@ pub fn plan_merge(
             file_turn,
             ages: report::atlaclient::atlaclient_ages(raw_report),
         };
+    }
+
+    // After both markers, and before the report rules, which would refuse it for naming no faction
+    // (gh-2064).
+    if is_alh_map(parsed) {
+        return MergePlan::AlhMap;
     }
 
     match reject_merge(parsed, viewer_turn_number, viewer_faction_id) {
@@ -1559,6 +1596,68 @@ mod tests {
         assert_eq!(
             plan_merge(text, &parse_report(text), 71, "95"),
             MergePlan::Refused("the AtlaClient map has no hexes in it".to_string())
+        );
+    }
+
+    /// gh-2064: a map exported by Atlantis Little Helper names no faction and no turn, and was
+    /// refused as a report. It is added instead, every hex as turn 0 - it does not say when it
+    /// saw them - and filed under a reserved source, as an AtlaClient map is.
+    #[test]
+    fn an_alh_map_is_added_with_every_hex_at_turn_zero() {
+        let lf = atlantis_hud_fixtures::ALH_EXPORT;
+        // ALH is a Windows program, so a real export may arrive with CRLF line endings.
+        let crlf = lf.replace('\n', "\r\n");
+
+        for text in [lf, crlf.as_str()] {
+            let incoming = report::parse_report_full(text);
+            let plan = plan_merge(text, &summarize(&incoming), 72, "95");
+
+            assert_eq!(
+                reserved_merge_identity(&plan),
+                Some(("alh".to_string(), "Atlantis Little Helper".to_string())),
+                "planned as {plan:?}"
+            );
+            let outcome = apply_merge_plan(&plan, &[], &incoming, 72)
+                .expect("an ALH map can be added to the viewer's map");
+            assert_eq!(
+                outcome
+                    .sightings
+                    .iter()
+                    .map(|sighting| (sighting.region_id.as_str(), sighting.last_seen_turn))
+                    .collect::<Vec<_>>(),
+                vec![("1:10,50", 0), ("1:26,52", 0)]
+            );
+            assert!(
+                units_for_merge_plan(&plan, &incoming).is_empty(),
+                "a map names no unit of a merged faction"
+            );
+        }
+    }
+
+    /// The workaround the reporter used before (gh-2064): a header added by hand makes the file a
+    /// report, and the report rules still apply to it - another faction's, at the viewer's turn,
+    /// merges as an allied report, as it did before.
+    #[test]
+    fn an_alh_map_with_a_hand_added_header_is_merged_as_a_report() {
+        let text = format!(
+            "Atlantis Report For:\nArchon Dominion (53)\nDecember, Year 6\n\n{}",
+            atlantis_hud_fixtures::ALH_EXPORT
+        );
+        let incoming = report::parse_report_full(&text);
+
+        assert_eq!(
+            plan_merge(&text, &summarize(&incoming), 72, "95"),
+            MergePlan::AlliedReport
+        );
+    }
+
+    #[test]
+    fn a_file_with_no_header_and_no_hexes_is_not_an_alh_map() {
+        let text = "this is not a report";
+
+        assert_eq!(
+            plan_merge(text, &parse_report(text), 72, "95"),
+            MergePlan::Refused("parsed report did not meet minimum import threshold".to_string())
         );
     }
 

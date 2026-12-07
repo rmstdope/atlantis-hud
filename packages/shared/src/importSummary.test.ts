@@ -342,6 +342,23 @@ describe("a mage sheet in the summary", () => {
   });
 });
 
+describe("a map exported by Atlantis Little Helper in a batch", () => {
+  it("is named as one on its own line, with what it added", () => {
+    const step: BatchStep = {
+      kind: "mapExport",
+      index: next++,
+      fileName: "map.0612",
+      turnNumber: 0,
+      hexesAdded: 2,
+      source: "alh"
+    };
+
+    expect(summary({ steps: [step] }).lines.map((line) => line.text)).toContain(
+      "map.0612 — Atlantis Little Helper map, 2 hexes added"
+    );
+  });
+});
+
 describe("a map exported by AtlaClient in a batch", () => {
   it("is named as one on its own line, with what it added", () => {
     const copy = summary({ steps: [fromAtlaClient("atlaclient-map.16", 61)] });

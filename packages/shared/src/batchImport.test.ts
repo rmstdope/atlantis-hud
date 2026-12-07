@@ -288,7 +288,11 @@ describe("walkBatch", () => {
     const core = client();
     const batch = {
       candidates: [
-        candidateFor("mystery.rep", classifyReportImport(report({ factionId: null, turnNumber: null }), "mystery"))
+        // No hexes: junk. Hexes under no header are an Atlantis Little Helper map (gh-2064).
+        candidateFor(
+          "mystery.rep",
+          classifyReportImport({ ...report({ factionId: null, turnNumber: null }), regions: [] }, "mystery")
+        )
       ]
     };
 

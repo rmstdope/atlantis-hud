@@ -189,6 +189,18 @@ export function readAtlaClientMap(key: AtlaClientMapKey): string {
   return readFileSync(atlaClientMapPath(key), "utf8");
 }
 
+/**
+ * A map exported by Atlantis Little Helper (the "AH" client) as it writes one by default: the
+ * game's region blocks with no report header and no turn stamp (gh-2064). See
+ * tests/fixtures/alh/README.md.
+ */
+export const ALH_EXPORT_PATH = join(__dirname, "..", "..", "..", "tests", "fixtures", "alh", "alh-export.txt");
+
+/** The Atlantis Little Helper map's text. */
+export function readAlhExport(): string {
+  return readFileSync(ALH_EXPORT_PATH, "utf8");
+}
+
 /** The shipped ruleset, config/public/ruleset.json. */
 export const RULESET_PATH = join(__dirname, "..", "..", "..", "config", "public", "ruleset.json");
 export const TRIDENT_RULESET_PATH = join(

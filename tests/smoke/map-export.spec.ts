@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { readAtlaClientMap, readReport } from "@atlantis/fixtures";
+import { readAlhExport, readAtlaClientMap, readReport } from "@atlantis/fixtures";
 import {
   clearGames,
   createGame,
@@ -23,6 +23,10 @@ const TURN_71 = readReport("g7f95t71");
 const ALLY_REPORT = readReport("g8f73t71");
 /** A map written by AtlaClient, another Atlantis client: 83 hexes stamped over eleven turns. */
 const ATLACLIENT_MAP = readAtlaClientMap("t16");
+/** A map written by Atlantis Little Helper: two hexes under no header and no turn (gh-2064). */
+const ALH_MAP = readAlhExport();
+/** A report from another game, whose map holds neither of the ALH map's hexes. */
+const G5_TURN = readReport("g5f21t25");
 
 
 /**
@@ -351,4 +355,38 @@ test("imports a map exported by AtlaClient", async ({ page }) => {
   await expect(page.getByTestId("import-status")).toContainText(
     "nothing added — your map already had all of it"
   );
+});
+
+/**
+ * gh-2064: a map exported by Atlantis Little Helper names no faction and no turn, and was refused
+ * with "the report does not name its faction". It is added instead, every hex as turn 0, and the
+ * merged-reports panel names the client. The recogniser is a TypeScript test and a Rust one over
+ * the same parse; this walk is what proves the two agree.
+ */
+test("imports a map exported by Atlantis Little Helper", async ({ page }) => {
+  await clearGames(page);
+  await createGame(page, "ALH game");
+  await importReport(page, "turn.rep", G5_TURN);
+  await expect(page.getByTestId("import-status")).toContainText("region");
+
+  await page.setInputFiles('input[type="file"]', [
+    { name: "map.0612", mimeType: "text/plain", buffer: Buffer.from(ALH_MAP, "utf8") }
+  ]);
+
+  const prompt = page.getByTestId("map-export-prompt");
+  await expect(prompt).toBeVisible();
+  await expect(prompt).toContainText("map.0612 is a map exported from Atlantis Little Helper.");
+  await expect(prompt).toContainText("It holds 2 hexes, 2 of them new to your map.");
+  // turn-literal: the turn an undated hex is added as, not a reading of a report's date
+  await expect(prompt).toContainText("It does not say when its hexes were seen, so they are added as turn 0.");
+
+  await page.getByTestId("map-export-add").click();
+
+  await expect(page.getByTestId("import-status")).toContainText("2 hexes added to your map");
+  await expect(page.getByTestId("app-header")).toContainText("(21)");
+
+  await page.getByTestId("merged-factions-chip").click();
+  const mergedPanel = page.getByTestId("merged-factions");
+  await expect(mergedPanel).toContainText("Atlantis Little Helper");
+  await expect(mergedPanel).not.toContainText("(alh)");
 });

@@ -37,12 +37,14 @@ import { commitTurn, readMemory, rememberTurn, type MemoryOutcome } from "./game
 import { draftKeyFor } from "./orderDraft";
 import { decideReportLoad, judgeReportUsable } from "./reportLoadDecision";
 import { readAtlaClientAges, type AtlaClientAges } from "./atlaClientImport";
+import { ALH_LABEL } from "./alhImport";
 import {
   ATLACLIENT_LABEL,
   ATLACLIENT_MAP_HAS_NO_HEXES,
   MAP_EXPORT_NEEDS_A_MAP,
   hexesNewToMap,
   judgeMapExportUsable,
+  type AlhMapImportSource,
   type AtlaClientMapImportSource,
   type MapExportImportSource,
   type ReportImportSource
@@ -328,6 +330,11 @@ export type PendingMapExport = {
    * turn for the whole file.
    */
   atlaClient: AtlaClientAges | null;
+  /**
+   * Whether it is a map exported by Atlantis Little Helper, which says nothing of when its hexes
+   * were seen: they are added as turn 0, and the prompt says so (gh-2064).
+   */
+  alh: boolean;
   viewer: { factionId: string; factionLabel: string; turnNumber: number };
 };
 
@@ -403,6 +410,12 @@ export function routeReport(
   // is that it names no faction and carries a turn per hex rather than one for the file.
   if (source.kind === "atlaClientMap") {
     return routeAtlaClientMap(viewer, source, fileName, knownRegionIds);
+  }
+
+  // So is a map exported by Atlantis Little Helper, which names no faction and no turn at all -
+  // and before `judgeReportUsable`, whose first refusal is exactly what it used to get (gh-2064).
+  if (source.kind === "alhMap") {
+    return routeAlhMap(viewer, source, fileName, knownRegionIds);
   }
 
   const { report, text } = source;
@@ -491,6 +504,49 @@ function routeAtlaClientMap(
       newHexes: hexesNewToMap(report, knownRegionIds),
       level: levels.size === 1 ? firstRegion.coordinate.z : null,
       atlaClient: ages,
+      alh: false,
+      viewer: {
+        factionId: viewer.header.factionId,
+        factionLabel: factionLabelOf(viewer) ?? "an unnamed faction",
+        turnNumber: viewer.header.turnNumber
+      }
+    }
+  };
+}
+
+/**
+ * The Atlantis Little Helper route: {@link routeAtlaClientMap} with no stamps to read. Recognition
+ * required a hex, so there is no "no hexes" refusal of its own; the file names no turn, so the
+ * hexes are as old as turn 0, which is what the core files them at.
+ */
+function routeAlhMap(
+  viewer: ParsedReport | null,
+  source: AlhMapImportSource,
+  fileName: string,
+  knownRegionIds: ReadonlySet<string>
+): ReportRoute {
+  if (viewer === null || viewer.header.factionId === null || viewer.header.turnNumber === null) {
+    return { kind: "reject", reason: MAP_EXPORT_NEEDS_A_MAP };
+  }
+
+  const { report, text } = source;
+  const levels = new Set(report.regions.map((region) => region.coordinate.z));
+  const [onlyLevel] = levels;
+
+  return {
+    kind: "mapExport",
+    pending: {
+      report,
+      text,
+      fileName,
+      ownFaction: false,
+      incomingFactionLabel: ALH_LABEL,
+      incomingTurn: 0,
+      totalHexes: report.regions.length,
+      newHexes: hexesNewToMap(report, knownRegionIds),
+      level: levels.size === 1 && onlyLevel !== undefined ? onlyLevel : null,
+      atlaClient: null,
+      alh: true,
       viewer: {
         factionId: viewer.header.factionId,
         factionLabel: factionLabelOf(viewer) ?? "an unnamed faction",
@@ -544,6 +600,7 @@ function routeMapExport(
       newHexes: hexesNewToMap(report, knownRegionIds),
       level: firstRegion.coordinate.z,
       atlaClient: null,
+      alh: false,
       viewer: {
         factionId: viewer.header.factionId,
         factionLabel: factionLabelOf(viewer) ?? "an unnamed faction",

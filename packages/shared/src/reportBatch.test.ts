@@ -661,6 +661,30 @@ describe("a mage sheet in a batch", () => {
   });
 });
 
+describe("planning a batch holding a map exported by Atlantis Little Helper", () => {
+  // As `prepareBatch` would have marked it: hexes under no header at all (gh-2064).
+  const alhMap = (fileName: string): BatchCandidate => {
+    const built = reportSource("report", null, null);
+    const source = { kind: "alhMap" as const, report: built.report, text: "swamp (10,50) in Cebo.\n" };
+    return { fileName, source, usable: judgeReportUsable(source.report), unreadableCount: 0 };
+  };
+
+  it("lands it as a map export rather than skipping it for naming no faction", () => {
+    const plan = planReportBatch({ factionId: "95", turnNumber: 71 }, [alhMap("map.0612")]);
+
+    expect(plan.steps).toEqual([
+      { kind: "mapExport", index: 0, fileName: "map.0612", turnNumber: 0, hexesAdded: null, source: "alh" }
+    ]);
+    expect(plan.skipped).toEqual([]);
+  });
+
+  it("is skipped when there is no map to add it to", () => {
+    const plan = planReportBatch({ factionId: null, turnNumber: null }, [alhMap("map.0612")]);
+
+    expect(plan.skipped).toEqual([{ index: 0, fileName: "map.0612", reason: MAP_EXPORT_NEEDS_A_MAP }]);
+  });
+});
+
 describe("planning a batch holding a map exported by AtlaClient", () => {
   const viewer = (factionId: string | null, turnNumber: number | null = null) => ({
     factionId,

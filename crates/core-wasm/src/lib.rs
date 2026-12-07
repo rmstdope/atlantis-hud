@@ -336,16 +336,16 @@ pub fn prepare_report_merge_state(
         viewer_turn_number,
         &viewer_faction_id,
     );
-    // True for an AtlaClient map too: everything downstream that reads this means "this is a map,
-    // not a turn", which is exactly what an AtlaClient export is.
+    // True for an AtlaClient or Atlantis Little Helper map too: everything downstream that reads
+    // this means "this is a map, not a turn", which is exactly what either export is.
     let map_export = matches!(
         plan,
-        MergePlan::MapExport { .. } | MergePlan::AtlaClientMap { .. }
+        MergePlan::MapExport { .. } | MergePlan::AtlaClientMap { .. } | MergePlan::AlhMap
     );
-    // An AtlaClient map names no faction, so its provenance is a reserved identity rather than one
-    // read from the file. Decided here rather than after the merge, because the ordinary path
-    // reads the ally from `detected_factions`, which is empty for this file by construction.
-    let atlaclient_identity = reserved_merge_identity(&plan);
+    // An AtlaClient or ALH map names no faction, so its provenance is a reserved identity rather
+    // than one read from the file. Decided here rather than after the merge, because the ordinary
+    // path reads the ally from `detected_factions`, which is empty for this file by construction.
+    let reserved_identity = reserved_merge_identity(&plan);
     let outcome = match apply_merge_plan(&plan, &existing, &report, viewer_turn_number) {
         Ok(outcome) => outcome,
         Err(rejection) => {
@@ -368,11 +368,11 @@ pub fn prepare_report_merge_state(
 
     to_js(&PreparedMergeDto {
         turn_number: Some(viewer_turn_number),
-        merged_faction_id: atlaclient_identity
+        merged_faction_id: reserved_identity
             .as_ref()
             .map(|(id, _)| id.clone())
             .or_else(|| ally.map(|faction| faction.faction_id.clone())),
-        merged_faction_name: atlaclient_identity
+        merged_faction_name: reserved_identity
             .as_ref()
             .map(|(_, name)| name.clone())
             .or_else(|| ally.map(|faction| faction.name.clone())),
