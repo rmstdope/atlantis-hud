@@ -336,11 +336,11 @@ pub fn prepare_report_merge_state(
         viewer_turn_number,
         &viewer_faction_id,
     );
-    // True for an AtlaClient map too: everything downstream that reads this means "this is a map,
+    // True for an AtlaClient or ALH map too: everything downstream that reads this means "this is a map,
     // not a turn", which is exactly what an AtlaClient export is.
     let map_export = matches!(
         plan,
-        MergePlan::MapExport { .. } | MergePlan::AtlaClientMap { .. }
+        MergePlan::MapExport { .. } | MergePlan::AtlaClientMap { .. } | MergePlan::AlhMap
     );
     // An AtlaClient map names no faction, so its provenance is a reserved identity rather than one
     // read from the file. Decided here rather than after the merge, because the ordinary path

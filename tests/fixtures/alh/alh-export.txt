@@ -1,0 +1,50 @@
+swamp (10,50) in Cebo, 2018 peasants (lizardmen), $1049.
+------------------------------------------------------------
+  Wages: $12.6 (Max: $436).
+  Wanted: none.
+  For Sale: 80 lizardmen [LIZA] at $40, 16 leaders [LEAD] at $705.
+  Entertainment available: $75.
+  Products: 17 grain [GRAI], 16 wood [WOOD], 10 herbs [HERB].
+  Products: 17 grain [GRAI], 16 wood [WOOD], 10 herbs [HERB].
+
+Exits:
+  North : ocean (10,48) in Atlantis Ocean.
+  Northeast : ocean (11,49) in Atlantis Ocean.
+  Southeast : ocean (11,51) in Atlantis Ocean.
+  South : ocean (10,52) in Atlantis Ocean.
+  Southwest : jungle (9,51) in Maput.
+  Northwest : ocean (9,49) in Atlantis Ocean.
+
+- Unit (4921), lizardman [LIZA].
+- AactLO (10541), Archon Dominion (53), avoiding, behind, lizardman
+  [LIZA], horse [HORS].
+* Drone (13432), Borg TNG (95), avoiding, behind, revealing faction,
+  holding, sharing, sailing battle spoils, hill dwarf [HDWA], horse
+  [HORS], 22 silver [SILV]. Weight: 60. Capacity: 0/70/85/0. Skills:
+  none.
+
++ Soggy Saw MIll [1] : Timber Yard.
+  - Lumber Orcs (12637), Elder Tree Forests (32), behind, 3 orcs
+    [ORC], 3 axes [AXE], 11 wood [WOOD].
+  - Lumberjack Forest Preserve (3886), Elder Tree Forests (32),
+    avoiding, behind, orc [ORC], axe [AXE].
+
+
+ocean (26,52) in Atlantis Ocean.
+------------------------------------------------------------
+  Wages: $0.
+  Wanted: none.
+  For Sale: none.
+  Products: 69 fish [FISH].
+  Products: 69 fish [FISH].
+
+Exits:
+  North : ocean (26,50) in Atlantis Ocean.
+  Northeast : ocean (27,51) in Atlantis Ocean.
+  Southeast : ocean (27,53) in Atlantis Ocean.
+  South : ocean (26,54) in Atlantis Ocean.
+  Southwest : ocean (25,53) in Atlantis Ocean.
+  Northwest : ocean (25,51) in Atlantis Ocean.
+
+
+
