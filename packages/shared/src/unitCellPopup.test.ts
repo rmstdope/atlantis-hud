@@ -1356,6 +1356,27 @@ describe("the column popups", () => {
     );
   });
 
+  // ah-kjy47 review finding 1: a month never added up has no month end to say costs nothing, so
+  // the unread-line popup leaves the capped-study note out, as it did before the note moved.
+  it("a month lost to an unread line says nothing of a capped study", () => {
+    const popup = columnPopup(
+      popupForCell(
+        "silver",
+        unit({ own: true }),
+        facts({
+          silver: aUnitSilver({
+            held: 900,
+            atMonthEnd: null,
+            doubt: "silver-never-read",
+            noStudyFee: { skillName: "combat", ceilingLevel: 5, limitingRaces: [] }
+          })
+        })
+      )
+    );
+    expect(popup.lines.map((line) => line.label)).toEqual(["silver", "at month end"]);
+    expect(popupAsText(popup)).not.toContain("No study fee");
+  });
+
   it("the capped-study note is the last thing said under the silver lines", () => {
     const popup = columnPopup(
       popupForCell(

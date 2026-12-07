@@ -516,6 +516,7 @@ mod tests {
             R::NotQuartermaster,
             R::NotCaravanseraiOwner,
             R::TooFarToAccept,
+            R::TooFarToShip,
         ] {
             assert_eq!(
                 silver_working(&issue("1162", 100, "SILV", reason)),

@@ -2029,16 +2029,11 @@ describe("the tooltip's silver note says what the Silver popup says", () => {
       orderIndex: 1,
       sentence: "Unit 1163 does not own a Caravanserai, so 5 SILV stay with this unit."
     });
-    expect(note([later, refused()])?.split("\n")).toEqual(
-      expect.arrayContaining([
-        "Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.",
-        "Unit 1163 does not own a Caravanserai, so 5 SILV stay with this unit."
-      ])
-    );
     const lines = note([later, refused()])!.split("\n");
-    expect(lines.indexOf("Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.")).toBeLessThan(
-      lines.indexOf("Unit 1163 does not own a Caravanserai, so 5 SILV stay with this unit.")
-    );
+    expect(lines.filter((line) => line.startsWith("Unit 116"))).toEqual([
+      "Unit 1162 is not a quartermaster, so 100 SILV stay with this unit.",
+      "Unit 1163 does not own a Caravanserai, so 5 SILV stay with this unit."
+    ]);
   });
 
   it("says nothing of an issue the core does not mark refused", () => {

@@ -2399,11 +2399,13 @@ function silverLedger(unit: PreviewedUnit, facts: PopupFacts): Omit<Body, "month
       countUpkeep: facts.countUpkeep
     };
     // The generic "this month cannot be added up" line below is deliberately not reached: the
-    // agreed note directly under it says the same thing better.
+    // agreed note directly under it says the same thing better. A month never added up has no
+    // month end to say costs nothing, so the capped-study note is left out, as it always was
+    // here, and no shipments are passed, so no refusal is stated (`ah-kjy47`).
     return {
       causes: [],
       lines,
-      notes: silverNoteLines(noteFacts),
+      notes: silverNoteLines(noteFacts, [], ["no-study-fee"]),
       warning: silverMarkWarning(silver, null, facts.silverWarned)
     };
   }
