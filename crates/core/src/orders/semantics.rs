@@ -27277,7 +27277,8 @@ fn shipment_lenders(
 /// runs, by unit number, each with what it still has of `tag` (`unit.cpp`: `GetSharedNum` counts
 /// every sharing faction-mate in the region, and `ConsumeShared` draws on them in turn;
 /// `rules/share`; `ah-w61rl`). In report order, the hex as listed - the reading every item tag
-/// takes ([`Sharing::read`]) and the one the item preview draws in (`apply_transport_phase`).
+/// takes ([`Sharing::read`]). The item preview reads no sharers of its own: it applies the draw
+/// [`record_shipment_draw`] makes from these (`ah-653s5`).
 /// Men never pool ([`Reading::PerUnit`]), so a shipment of them draws on nobody; nor does `ALL`,
 /// which ships the sender's own alone (`amt = u->items.GetNum`); nor silver, whose sharers are
 /// [`shipment_lenders`]'.
