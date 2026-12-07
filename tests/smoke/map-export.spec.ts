@@ -377,6 +377,7 @@ test("imports a map exported by Atlantis Little Helper", async ({ page }) => {
   await expect(prompt).toBeVisible();
   await expect(prompt).toContainText("map.0612 is a map exported from Atlantis Little Helper.");
   await expect(prompt).toContainText("It holds 2 hexes, 2 of them new to your map.");
+  // turn-literal: the turn an undated hex is added as, not a reading of a report's date
   await expect(prompt).toContainText("It does not say when its hexes were seen, so they are added as turn 0.");
 
   await page.getByTestId("map-export-add").click();
