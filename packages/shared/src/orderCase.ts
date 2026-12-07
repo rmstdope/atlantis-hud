@@ -232,3 +232,22 @@ export function keywordJustFinished(
   if (upper === word.text) return null;
   return { from: word.from, to: word.to, upper };
 }
+
+/**
+ * The keywords Enter re-cases as it ends a line at `at` (ah-el6jv), in line offsets: every keyword
+ * of the line that lies wholly before the caret and is not yet upper case.
+ *
+ * The whole of what the line keeps, rather than only the word just finished: Enter at the end of
+ * a template order nobody typed - `@study obse` - otherwise shouted its last word alone and left
+ * `@study OBSE`. A line typed under the setting has every earlier keyword shouted already, so for
+ * it this is the word just finished, as before. What follows the caret moves to the new line and
+ * is left for its own Enter; a word the caret splits is not wholly before it, so it is not touched.
+ */
+export function keywordsEndedByEnter(
+  line: string,
+  at: number,
+  vocabulary: Vocabulary,
+  syntax: OrderCommentSyntax
+): CaseChange[] {
+  return keywordCaseChanges(line, vocabulary, null, syntax).filter((change) => change.to <= at);
+}
