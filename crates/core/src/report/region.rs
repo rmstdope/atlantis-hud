@@ -523,6 +523,28 @@ mod tests {
         );
     }
 
+    /// `ah-qz8y5`: a sentence the parser does not know keeps the unit on the map with every skill,
+    /// and puts the line on the list so the player can see something was not read.
+    #[test]
+    fn a_unit_with_an_unknown_sentence_is_on_the_map_and_on_the_list() {
+        let source = concat!(
+            "mountain (7,53) in Inhead.\n",
+            "* Scout (1234), Borg (73), leader [LEAD]. Skills: combat [COMB] 1 (30),\n",
+            "  stealth [STEA] 2 (90). Favourite colour: blue.\n",
+        );
+
+        let lines = unwrap_lines(source);
+        let mut unreadable = Vec::new();
+        let region = parse_region_block(&lines[0], &lines[1..], &mut unreadable)
+            .expect("region should parse");
+
+        assert_eq!(region.units.len(), 1);
+        assert_eq!(region.units[0].skills.len(), 2);
+        assert_eq!(unreadable.len(), 1);
+        assert_eq!(unreadable[0].kind, UnreadableKind::Unit);
+        assert_eq!(unreadable[0].unit_read, Some(UnitRead::Partial));
+    }
+
     #[test]
     fn records_a_unit_line_it_could_not_read() {
         let source = concat!(
