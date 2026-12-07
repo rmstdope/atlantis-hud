@@ -170,6 +170,13 @@ export interface AssistantToolDefinition {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: { readonly type: "object"; readonly properties: Record<string, unknown>; readonly required?: readonly string[] };
+  /**
+   * How long the desktop relay lets a call wait for the HUD's answer, for a tool that waits on the
+   * player: `player` gives the player's own prompt time (with a backstop past its clock),
+   * `unlimited` never gives up. Left out, a call waits the relay's own short timeout. The relay
+   * reads it and never lists it to a client (crates/assistant-mcp).
+   */
+  readonly relayWait?: "player" | "unlimited";
 }
 
 /** An answer as the relay hands it back: text for the model, and whether it is a refusal. */
@@ -488,13 +495,15 @@ export const ASSISTANT_TOOLS: readonly AssistantToolDefinition[] = [
     name: "send_orders",
     description:
       "Ask the player to send the open game's orders to the game server, exactly as they stand in the HUD. The HUD's own Send dialog opens for the player, who types the faction password there - you never supply or see it - or refuses. It shows them how many of your changes they have not kept or reverted and how many problems the HUD's checks find; sending does not keep your changes. The call waits up to 5 minutes for the player. Answers whether the orders were accepted or saved, with every error, warning and report line the server returned, so you can fix the orders and ask again; or that the player declined, nobody answered, or why nothing could be asked. Each call is a new prompt.",
-    inputSchema: { type: "object", properties: {} }
+    inputSchema: { type: "object", properties: {} },
+    relayWait: "player"
   },
   {
     name: "fetch_report",
     description:
       "Ask the player to fetch this turn's report from the game server into the open game. The HUD's own Fetch dialog opens for the player, who types the faction password there - you never supply or see it - or declines. Works with no report loaded yet. The call waits, with no time limit, until the player answers; if a dialog is already open in the HUD, the request waits until it closes. Answers which turn is on screen now - and whether a newer turn was only stored for history because the player kept the one they had - or why nothing was fetched. Read the new turn afterwards with the usual tools.",
-    inputSchema: { type: "object", properties: {} }
+    inputSchema: { type: "object", properties: {} },
+    relayWait: "unlimited"
   },
   {
     name: "get_study_plans",

@@ -2644,6 +2644,10 @@ describe("send_orders", () => {
     expect(tool?.description).toMatch(/password/);
   });
 
+  it("asks the desktop relay to wait on the player", () => {
+    expect(ASSISTANT_TOOLS.find((one) => one.name === "send_orders")?.relayWait).toBe("player");
+  });
+
   it("answers what the host's send came to", async () => {
     const { host } = aHost(aTurn(), [], {}, {
       sendOutcome: { kind: "accepted", turnNumber: 84, serverReport: "unit 12: MOVE: no exit." }
@@ -2683,6 +2687,15 @@ describe("fetch_report", () => {
     const tool = ASSISTANT_TOOLS.find((one) => one.name === "fetch_report");
     expect(tool?.inputSchema).toEqual({ type: "object", properties: {} });
     expect(tool?.description).toMatch(/password/);
+  });
+
+  it("asks the desktop relay to wait with no time limit", () => {
+    expect(ASSISTANT_TOOLS.find((one) => one.name === "fetch_report")?.relayWait).toBe("unlimited");
+  });
+
+  it("is, with send_orders, the only tool that waits longer than the relay's own timeout", () => {
+    const waiting = ASSISTANT_TOOLS.filter((one) => one.relayWait !== undefined).map((one) => one.name);
+    expect(waiting.sort()).toEqual(["fetch_report", "send_orders"]);
   });
 
   it("answers what the host's fetch came to", async () => {
