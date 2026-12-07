@@ -287,17 +287,26 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
               return false;
             }
             const line = editor.state.doc.lineAt(from);
-            const found = latest.current.orders.keywordJustFinished(
-              line.text,
-              from - line.from,
-              latest.current.vocabulary
-            );
-            if (!found) {
+            const at = from - line.from;
+            const { vocabulary } = latest.current;
+            // A newline ends the line, so it shouts every keyword the line keeps, as Enter does
+            // (`orderEnter`, ah-el6jv); a space ends only the word before it.
+            const found =
+              inserted === "\n"
+                ? latest.current.orders.keywordsEndedByEnter(line.text, at, vocabulary)
+                : [latest.current.orders.keywordJustFinished(line.text, at, vocabulary)].flatMap(
+                    (word) => (word ? [{ from: word.from, to: word.to, insert: word.upper }] : [])
+                  );
+            if (found.length === 0) {
               return false;
             }
             editor.dispatch({
               changes: [
-                { from: line.from + found.from, to: line.from + found.to, insert: found.upper },
+                ...found.map((change) => ({
+                  from: line.from + change.from,
+                  to: line.from + change.to,
+                  insert: change.insert
+                })),
                 { from, to: from, insert: inserted }
               ],
               selection: { anchor: from + inserted.length }

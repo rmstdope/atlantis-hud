@@ -157,7 +157,8 @@ describe("keywordsEndedByEnter", () => {
   });
 
   it("does not shout a word the caret splits", () => {
-    expect(keywordsEndedByEnter("movement", 4, vocabulary, "origins")).toEqual([]);
+    // `study` is a keyword, so only the caret-side filter keeps it unshouted.
+    expect(keywordsEndedByEnter("study", 2, vocabulary, "origins")).toEqual([]);
   });
 
   it("asks for nothing on a line already in upper case", () => {
