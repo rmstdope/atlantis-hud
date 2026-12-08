@@ -5096,14 +5096,13 @@ pub fn because_clause(
 
 /// How many men this unit contributes to TAX.
 ///
-/// A certainly zero readiness is the one known failure: it contributes no taxing men. Unknown
-/// readiness and every positive count preserve the optimistic full-headcount policy.
+/// A known readiness is the count: `rules/economy_taxingpillaging` - "Each taxing character can
+/// collect $50" - and `Unit::Taxers` (`../Atlantis/unit.cpp`) counts a unit without combat skill
+/// one taxer per weapon it can wield, so 445 men keeping 2 swords tax for 2 (`ah-o49f7`). Only an
+/// unknown readiness keeps the optimistic full-headcount policy.
 #[must_use]
 pub fn taxing_men(facts: &UnitFacts<'_>, ruleset: Option<&Ruleset>) -> i64 {
-    match readiness(facts, ruleset) {
-        Some(Readiness { ready: 0, .. }) => 0,
-        _ => facts.men,
-    }
+    readiness(facts, ruleset).map_or(facts.men, |readiness| readiness.ready)
 }
 
 /// What this unit's hopeful tax overstates its settled share of a contended region pool by.

@@ -53659,10 +53659,12 @@ BUILD
         );
     }
 
-    /// A partly-ready unit is still eligible to TAX under the review's optimistic policy: only a
-    /// certainly zero readiness suppresses the full reported headcount.
+    /// A partly-ready unit taxes for its ready men only: `rules/economy_taxingpillaging` - "Each
+    /// taxing character can collect $50" - and `Unit::Taxers` counts 3 swords as 3 taxers in a unit
+    /// of 10 with no combat skill (`ah-o49f7`). Both the Silver column and the ledger price it so:
+    /// $150 does not fund a $400 purchase.
     #[test]
-    fn a_partly_ready_taxer_keeps_full_headcount_pricing() {
+    fn a_partly_ready_taxer_is_priced_for_its_ready_men() {
         let hex = ReportRegion {
             tax_base: Some(500),
             for_sale: vec![MarketItem {
@@ -53688,15 +53690,14 @@ BUILD
             .iter()
             .find(|row| row.unit_id == "5")
             .expect("the taxer is priced");
-        assert_eq!(taxer.income, Some(500));
-        assert_eq!(taxer.at_month_end, Some(100));
+        assert_eq!(taxer.income, Some(150), "3 ready men tax $50 each");
         assert!(
-            !review
+            review
                 .findings
                 .iter()
                 .any(|finding| finding.code == codes::NOT_ENOUGH_SILVER
                     && finding.unit_id.as_deref() == Some("5")),
-            "the ledger must keep the full headcount for a partly-ready taxer: {:?}",
+            "the ledger credits 3 taxers, not 10, so the $400 purchase is short: {:?}",
             codes(&review.findings)
         );
     }

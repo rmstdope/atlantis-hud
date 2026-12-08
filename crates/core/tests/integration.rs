@@ -53,6 +53,7 @@ mod a_sharer_drained_by_a_give_studies_on_the_purse;
 mod a_sharing_hexs_settled_purse;
 mod a_sharing_passenger_keeps_its_study_loan;
 mod a_sharing_student_a_faction_mate_pays_for;
+mod a_taxer_with_fewer_weapons_than_men;
 mod a_short_purchase_says_how_many_it_buys;
 mod a_study_a_sharer_pays_for;
 mod a_theft_is_never_counted;

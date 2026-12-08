@@ -20,6 +20,10 @@ use atlantis_hud_core::report::{classify_units, parse_report_full};
 
 use crate::common;
 
+/// 4829 holds a third spear the report did not show, so all three of its men tax and the market's
+/// purse is the $150 this case was found with: `data/SPEA`, "No skill is needed to wield this
+/// weapon", makes one taxer of each spear (`ah-o49f7`).
+///
 /// The jungle hex as the report showed it, cut to our own units: three sharers with no silver,
 /// and four faction-mates put on `SHARE 0` this month - two holding silver (4868, 4862), a leader
 /// with none (4216), and a quartermaster in a Caravanserai for the `TRANSPORT` (5508).
@@ -47,8 +51,8 @@ Exits:
   sharing, consuming unit's food, 5 orcs [ORC]. Weight: 50. Capacity:
   0/0/75/0. Skills: hunting [HUNT] 2 (90).
 * Unit (4829), Bog Brawlers (5), behind, revealing faction, holding,
-  sharing, consuming unit's food, 3 orcs [ORC], 2 spears [SPEA], 8 furs
-  [FUR]. Weight: 40. Capacity: 0/0/45/0. Skills: hunting [HUNT] 2 (90).
+  sharing, consuming unit's food, 3 orcs [ORC], 3 spears [SPEA], 8 furs
+  [FUR]. Weight: 41. Capacity: 0/0/45/0. Skills: hunting [HUNT] 2 (90).
 * Centurion Aimfram (4216), Bog Brawlers (5), behind, sharing,
   consuming unit's food, leader [LEAD]. Weight: 10. Capacity: 0/0/15/0.
   Skills: tactics [TACT] 5 (450).
