@@ -6460,6 +6460,16 @@ impl Ordered<'_> {
     /// `leaves_hex_after_load_check` confirms, rather than an overload proving it stays put -
     /// guards nothing (`ah-0wpn`).
     fn will_guard(&self, eligible: Option<bool>, departed: &BTreeSet<String>) -> bool {
+        self.guards_after_flag_orders()
+            && eligible != Some(false)
+            && !departed.contains(&self.unit.unit_id)
+    }
+
+    /// Whether the unit holds a guard once its flag orders have run - by its last `GUARD`, or, with
+    /// none, by the guard the report shows unless an `AVOID 1` cancels it. This is the unit
+    /// `Game::DoGuard1Orders` (`../Atlantis/runorders.cpp`) judges at `GUARD_SET` or `GUARD_GUARD`,
+    /// whether or not it was ordered to guard this month (`ah-xfepw`).
+    fn guards_after_flag_orders(&self) -> bool {
         let guarding = if self
             .intents()
             .any(|intent| matches!(intent, Intent::Avoid(true)))
@@ -6468,8 +6478,7 @@ impl Ordered<'_> {
         } else {
             self.unit.on_guard
         };
-        let guarding = self.final_guard_order().map_or(guarding, |(_, on)| on);
-        guarding && eligible != Some(false) && !departed.contains(&self.unit.unit_id)
+        self.final_guard_order().map_or(guarding, |(_, on)| on)
     }
 
     /// Whether the unit's month is already spoken for by something other than teaching.
@@ -23093,14 +23102,16 @@ fn guard_readiness(
     )
 }
 
-/// Whether the unit's last guard order is a `GUARD 1` the game refuses because the unit cannot tax
-/// ([`guard_readiness`]). An unjudgeable readiness refuses nothing, as the check warns of nothing.
+/// Whether the game clears the unit's guard because it cannot tax ([`guard_readiness`]): a `GUARD 1`
+/// it was given, or a guard it already held and keeps (`Ordered::guards_after_flag_orders`), since
+/// `Game::DoGuard1Orders` judges both (`ah-xfepw`). An unjudgeable readiness refuses nothing, as
+/// the check warns of nothing.
 fn guard_refused_for_want_of_tax(
     hex: &Hex<'_>,
     ordered: &Ordered<'_>,
     ruleset: Option<&Ruleset>,
 ) -> bool {
-    matches!(ordered.final_guard_order(), Some((_, true)))
+    ordered.guards_after_flag_orders()
         && guard_readiness(hex, ordered, ruleset).is_some_and(|read| read.ready <= 0)
 }
 
@@ -23132,9 +23143,14 @@ fn check_guard(
     let guarded_now = hex.units.iter().any(|ordered| ordered.unit.on_guard);
     let mut eligibility = Vec::with_capacity(hex.units.len());
     for ordered in &hex.units {
-        let Some((placed, true)) = ordered.final_guard_order() else {
-            eligibility.push(None);
-            continue;
+        let placed = match ordered.final_guard_order() {
+            Some((placed, true)) => Some(placed),
+            // A guard the unit already holds is judged as a `GUARD 1` is (`ah-xfepw`).
+            None if ordered.guards_after_flag_orders() => None,
+            _ => {
+                eligibility.push(None);
+                continue;
+            }
         };
         let read = guard_readiness(hex, ordered, ruleset);
         let eligible = read.as_ref().map(|read| read.ready > 0);
@@ -23143,12 +23159,20 @@ fn check_guard(
                 .as_ref()
                 .map(|read| because_clause(read, ruleset, plurals))
                 .unwrap_or_default();
-            findings.push(ordered.finding(
-                hex,
-                codes::GUARD_WITHOUT_TAX_ABILITY,
-                format!("cannot guard: this unit cannot tax{because}"),
-                Some(placed),
-            ));
+            findings.push(match placed {
+                Some(placed) => ordered.finding(
+                    hex,
+                    codes::GUARD_WITHOUT_TAX_ABILITY,
+                    format!("cannot guard: this unit cannot tax{because}"),
+                    Some(placed),
+                ),
+                // No `GUARD` line to hang it on, so it hangs on the block (`finding_at_block`).
+                None => ordered.finding_at_block(
+                    hex,
+                    codes::GUARD_WITHOUT_TAX_ABILITY,
+                    format!("will lose its guard: this unit cannot tax{because}"),
+                ),
+            });
         }
         eligibility.push(eligible);
     }
@@ -56803,7 +56827,8 @@ BUILD
 
     #[test]
     fn a_hex_that_loses_its_last_guard_is_warned_about() {
-        let mut guarding = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut guarding = with_skill(unit("5"), "COMB", 1);
         guarding.on_guard = true;
 
         let finding = only(check(vec![region(vec![guarding])], "unit 5\nMOVE N\n"));
@@ -56822,7 +56847,8 @@ BUILD
     /// `a_guard_whose_sail_is_refused_land_to_land_stays_to_guard_the_hex` (`ah-nz7r`).
     #[test]
     fn a_guard_that_sails_away_drops_the_guard_like_one_that_marches() {
-        let mut guarding = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut guarding = with_skill(unit("5"), "COMB", 1);
         guarding.on_guard = true;
 
         let finding = only(check(vec![region(vec![guarding])], "unit 5\nSAIL N\n"));
@@ -56834,7 +56860,8 @@ BUILD
     /// `sail-between-land-hexes` is the whole warning, with no `guard-dropped` beside it.
     #[test]
     fn a_guard_whose_sail_is_refused_land_to_land_stays_to_guard_the_hex() {
-        let mut captain = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut captain = with_skill(unit("5"), "COMB", 1);
         captain.on_guard = true;
         captain.skills.push(sail(4));
 
@@ -56851,7 +56878,8 @@ BUILD
     /// guard does leave - `guard-dropped` stands, and no `sail-between-land-hexes` is warned.
     #[test]
     fn a_guard_captaining_a_flying_fleet_over_land_still_drops_the_guard() {
-        let mut captain = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut captain = with_skill(unit("5"), "COMB", 1);
         captain.on_guard = true;
         captain.skills.push(sail(4));
         let hex = ReportRegion {
@@ -56869,7 +56897,8 @@ BUILD
     /// that will not happen.
     #[test]
     fn an_overloaded_guard_stays_to_guard_the_hex() {
-        let mut guarding = one_human("12054");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut guarding = with_skill(one_human("12054"), "COMB", 1);
         guarding.on_guard = true;
 
         assert_eq!(
@@ -56886,7 +56915,8 @@ BUILD
     /// MOVE, exactly as before this bead.
     #[test]
     fn an_unpriceable_move_still_counts_as_a_departure() {
-        let mut guarding = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut guarding = with_skill(unit("5"), "COMB", 1);
         guarding.on_guard = true;
 
         assert_eq!(
@@ -56936,7 +56966,8 @@ BUILD
 
     #[test]
     fn a_guard_that_stays_is_no_cause_for_warning() {
-        let mut guarding = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut guarding = with_skill(unit("5"), "COMB", 1);
         guarding.on_guard = true;
 
         assert_eq!(
@@ -56947,7 +56978,8 @@ BUILD
 
     #[test]
     fn another_unit_taking_up_the_guard_keeps_the_hex_guarded() {
-        let mut leaving = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut leaving = with_skill(unit("5"), "COMB", 1);
         leaving.on_guard = true;
 
         assert_eq!(
@@ -56974,7 +57006,8 @@ BUILD
 
     #[test]
     fn an_unready_guard_is_rejected_on_its_final_order() {
-        let mut leaving = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut leaving = with_skill(unit("5"), "COMB", 1);
         leaving.on_guard = true;
         let findings = check(
             vec![region(vec![leaving, unit("7")])],
@@ -57094,7 +57127,8 @@ BUILD
     /// One hex, one guard problem. Reported as the change it is, not also as the state it leaves.
     #[test]
     fn a_dropped_guard_is_not_also_reported_as_an_unguarded_hex() {
-        let mut guarding = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut guarding = with_skill(unit("5"), "COMB", 1);
         guarding.on_guard = true;
         let options = CheckOptions {
             disabled: BTreeSet::new(),
@@ -57116,7 +57150,8 @@ BUILD
     /// to guard it.
     #[test]
     fn a_move_that_only_enters_a_structure_does_not_leave_the_hex() {
-        let mut guarding = unit("5");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut guarding = with_skill(unit("5"), "COMB", 1);
         guarding.on_guard = true;
 
         assert_eq!(
@@ -75066,7 +75101,8 @@ BUILD
     /// its guard still reports the guard when only the silver check is turned off.
     #[test]
     fn a_disabled_code_leaves_every_other_advisory_untouched() {
-        let mut guarding = unit("9");
+        // Combat 1, so it can tax and keeps the guard it holds (`ah-xfepw`).
+        let mut guarding = with_skill(unit("9"), "COMB", 1);
         guarding.on_guard = true;
         let regions = vec![region(vec![with_silver(unit("5"), 40), guarding])];
         // Unit 7 does not exist in the report, so this order also trips `give-target-not-here` -

@@ -637,7 +637,8 @@ export const WARNING_GROUPS: readonly {
       {
         code: "guard-without-tax-ability",
         title: "Guards that cannot take watch",
-        description: "A GUARD 1 order given to a unit that cannot guard: one that cannot tax, or one at sea."
+        description:
+          "A GUARD 1 order given to a unit that cannot guard (one that cannot tax, or one at sea), or a unit already on guard that will no longer be able to tax."
       },
       {
         code: "hex-unguarded",

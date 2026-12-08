@@ -417,9 +417,10 @@ describe("the Warnings settings tab", () => {
     expect(html).toContain(
       "A GIVE or TAKE naming items that cannot change hands, men given to another faction, or a whole unit given to unit 0 or to a unit that is already yours."
     );
-    // One switch covers every reason a GUARD cannot take watch, the sea included (`ah-ah66`).
+    // One switch covers every reason a GUARD cannot take watch, the sea included (`ah-ah66`), and
+    // a guard already held that the unit can no longer tax for (`ah-xfepw`).
     expect(html).toContain(
-      "A GUARD 1 order given to a unit that cannot guard: one that cannot tax, or one at sea."
+      "A GUARD 1 order given to a unit that cannot guard (one that cannot tax, or one at sea), or a unit already on guard that will no longer be able to tax."
     );
     expect(html).not.toContain("cannot tax and therefore cannot guard");
     expect(html).toContain(
