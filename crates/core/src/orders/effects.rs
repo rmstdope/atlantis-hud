@@ -7806,7 +7806,8 @@ mod tests {
                 "plain (1,1) in Nowhere, 10 peasants (orcs), $5.",
                 "",
                 "* Walker (900), Foo (1), leader [LEAD]. Weight: 10. Capacity: 0/0/15/0.",
-                "* Bystander (901), Foo (1), leader [LEAD]. Weight: 10. Capacity: 0/0/15/0.",
+                // Combat 1, so it can tax and its guard is not refused (`ah-pf4xo`).
+                "* Bystander (901), Foo (1), leader [LEAD]. Weight: 10. Capacity: 0/0/15/0. Skills: combat [COMB] 1 (30).",
                 "",
             ]
             .join("\n"),
@@ -15049,7 +15050,8 @@ mod tests {
             "Exits:",
             "  Southeast : plain (2,2) in Nowhere.",
             "",
-            "* Giver (900), Foo (1), 10 humans [HUMN], 100 silver [SILV]. Weight: 100. Capacity: 0/0/150/0. Skills: none.",
+            // Combat 1, so it can tax and its guard is not refused (`ah-pf4xo`).
+            "* Giver (900), Foo (1), 10 humans [HUMN], 100 silver [SILV]. Weight: 100. Capacity: 0/0/150/0. Skills: combat [COMB] 1 (30).",
             "* Taker (901), Foo (1), 1 humans [HUMN]. Weight: 10. Capacity: 0/0/15/0. Skills: none.",
             "",
         ]
