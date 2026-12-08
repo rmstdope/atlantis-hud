@@ -595,6 +595,16 @@ pub struct UnitSilver {
     /// `false` for a unit that also carries an explicit `TAX`, which has an order on screen that
     /// explains itself.
     pub taxes_by_flag: bool,
+    /// How many of its men this taxer can tax with, when that is some of them but not all - set
+    /// so the hover can say why its tax is below headcount x $50 (`ah-91xus`).
+    ///
+    /// `rules/economy_taxingpillaging`: "A unit may TAX if it has Combat skill of at least level 1,
+    /// has a weapon and the appropriate skill to use it, has a mount and sufficient skill to ride
+    /// it in combat or is a mage who knows a spell which damages enemies." `ready` is
+    /// [`readiness`]'s count, the very one [`taxing_men`] prices. `None` for a unit that does not
+    /// tax, one whose every man can, one whose readiness cannot be told (every man is priced
+    /// then), and one with no man able to - the `tax-without-combat-ready-men` warning says that.
+    pub tax_ready: Option<TaxReady>,
     /// How many of the item its `CAST` order creates this unit will make. `0` for a unit with no
     /// such order, and for a mage whose level makes none of the thing (`ah-ofpb.4`).
     pub cast_made: i64,
@@ -2427,7 +2437,16 @@ pub fn forecast_unit(
     // This unit's own combat ready men, which is its weight in the pillage share (`ah-q6bt`, D1).
     // `None` where they cannot be counted at all, which `price_pillage` doubts rather than reading
     // as a zero. Taken before the destructure below, which does not name every field.
-    let mine = readiness(&facts, ruleset).map(|read| read.ready);
+    let read = readiness(&facts, ruleset);
+    let mine = read.as_ref().map(|read| read.ready);
+    // Some but not all of its men can tax (`ah-91xus`). Whether it taxes is settled below, once
+    // `intents` and the refusal are in hand.
+    let partly_ready = read
+        .filter(|read| read.ready > 0 && read.ready < read.men)
+        .map(|read| TaxReady {
+            ready: read.ready,
+            men: read.men,
+        });
     let shipping_unmeasured = facts.shipping_unmeasured;
     let transport_warning = facts.transport_warning;
     let wants_entertainment = pool_wants(&facts, region, ruleset).entertainment > 0;
@@ -2509,6 +2528,7 @@ pub fn forecast_unit(
             production_foreign_sharer: false,
             works_by_default: is_set_to_work(unit_flags, intents),
             taxes_by_flag: false,
+            tax_ready: None,
             cast_made: 0,
             cast_made_named: None,
             cast_wanted: 0,
@@ -2583,6 +2603,7 @@ pub fn forecast_unit(
             production_foreign_sharer: false,
             works_by_default: is_set_to_work(unit_flags, intents),
             taxes_by_flag: false,
+            tax_ready: None,
             cast_made: 0,
             cast_made_named: None,
             cast_wanted: 0,
@@ -2690,6 +2711,8 @@ pub fn forecast_unit(
     // overstatement is `0`.
     let men = taxing_men(&facts, ruleset);
     let tax_overstated = tax_overstated_by(men, region.tax_base, region.pillaged, shares.tax);
+
+    let tax_ready = partly_ready.filter(|_| taxes(unit_flags, intents) && !shares.taxing_refused);
 
     if taxes(unit_flags, intents) && !shares.taxing_refused {
         // The settlement is what the column shows: this unit's actual take once its faction-mates
@@ -3533,6 +3556,7 @@ pub fn forecast_unit(
             && !intents
                 .iter()
                 .any(|placed| matches!(placed.intent, Intent::Tax)),
+        tax_ready,
         cast_made: cast.as_ref().map_or(0, |plan| plan.made),
         cast_made_named: cast.as_ref().and_then(|plan| {
             plan.tag
@@ -5952,6 +5976,17 @@ fn production_bonuses(description: &str) -> Vec<(String, i64)> {
         }
     }
     bonuses
+}
+
+/// Some but not all of a taxer's men can tax: see [`UnitSilver::tax_ready`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct TaxReady {
+    /// The men priced as taxing: one per weapon or mount the unit's men can use.
+    pub ready: i64,
+    /// The unit's headcount.
+    pub men: i64,
 }
 
 /// Which limit decided how many a unit produces, when it is not its men - or, for a `CAST` that
@@ -10750,6 +10785,105 @@ mod tests {
             SharedMarket::Adds(0),
             Some(ruleset),
         )
+    }
+
+    /// How many of its men a taxer can tax with, as the SILVER breakdown says it (`ah-91xus`).
+    /// `rules/economy_taxingpillaging`: "A unit may TAX if it has Combat skill of at least level
+    /// 1, has a weapon and the appropriate skill to use it, has a mount and sufficient skill to
+    /// ride it in combat ... Each taxing character can collect $50".
+    fn tax_ready_of(
+        men: i64,
+        items: &[ItemAmount],
+        flags: &[&str],
+        skills: &[Skill],
+        intents: &[PlacedIntent],
+    ) -> Option<TaxReady> {
+        let flags: Vec<String> = flags.iter().map(|flag| (*flag).to_string()).collect();
+        let mut facts = made_of(men, &[], items, &flags);
+        facts.skills_before_market = skills;
+        facts.skills_after_arrivals = skills;
+        facts.intents = intents;
+        forecast_of(facts).tax_ready
+    }
+
+    #[test]
+    fn a_taxer_with_fewer_weapons_than_men_says_how_many_can_tax() {
+        assert_eq!(
+            tax_ready_of(10, &[item(3, "SWOR")], &["taxing"], &[], &[]),
+            Some(TaxReady { ready: 3, men: 10 })
+        );
+        assert_eq!(
+            tax_ready_of(10, &[item(3, "SWOR")], &[], &[], &[placed(Intent::Tax)]),
+            Some(TaxReady { ready: 3, men: 10 })
+        );
+    }
+
+    #[test]
+    fn a_taxer_whose_every_man_can_tax_says_nothing_more() {
+        let combat = [skill("COMB", 1)];
+        assert_eq!(
+            tax_ready_of(10, &[], &["taxing"], &combat, &[]),
+            None,
+            "Combat skill makes every man a taxer"
+        );
+        assert_eq!(
+            tax_ready_of(10, &[item(10, "SWOR")], &["taxing"], &[], &[]),
+            None,
+            "a weapon for every man"
+        );
+    }
+
+    /// No man can tax: the `tax-without-combat-ready-men` warning already says so.
+    #[test]
+    fn a_taxer_with_no_ready_man_is_left_to_the_warning() {
+        assert_eq!(tax_ready_of(10, &[], &["taxing"], &[], &[]), None);
+    }
+
+    #[test]
+    fn a_unit_that_does_not_tax_says_nothing_about_taxing() {
+        assert_eq!(tax_ready_of(10, &[item(3, "SWOR")], &[], &[], &[]), None);
+    }
+
+    /// A refused tax collects nothing, so there is nothing to explain (`ah-91xus` review).
+    #[test]
+    fn a_partly_armed_taxer_whose_tax_is_refused_says_nothing() {
+        let flags = vec!["taxing".to_string()];
+        let items = [item(3, "SWOR")];
+        let facts = made_of(10, &[], &items, &flags);
+        let unit = forecast_unit(
+            facts,
+            RegionWages::default(),
+            PoolShares {
+                taxing_refused: true,
+                ..PoolShares::default()
+            },
+            FactionPurse::default(),
+            0,
+            no_market(),
+            SharedMarket::Adds(0),
+            Some(&ruleset()),
+        );
+        assert_eq!(unit.tax_ready, None);
+    }
+
+    /// Without a ruleset nothing can say what a weapon is, so every man is priced as before and
+    /// nothing is said.
+    #[test]
+    fn a_taxer_whose_readiness_is_unknown_says_nothing() {
+        let flags = vec!["taxing".to_string()];
+        let items = [item(3, "SWOR")];
+        let facts = made_of(10, &[], &items, &flags);
+        let unit = forecast_unit(
+            facts,
+            RegionWages::default(),
+            PoolShares::default(),
+            FactionPurse::default(),
+            0,
+            no_market(),
+            SharedMarket::Adds(0),
+            None,
+        );
+        assert_eq!(unit.tax_ready, None);
     }
 
     /// Mockup panel one: a Trident leader owes 90 where a New Origins leader owes 50.

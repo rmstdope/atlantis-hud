@@ -1011,6 +1011,8 @@ describe("the silver notes' reachability (ah-hvt8, ah-x36v)", () => {
       "This unit has no silver for its upkeep, so 3 faction food items in this hex will be eaten.",
     "works-by-default": "This unit has no month-long order, so it will work and earn wages.",
     "taxes-by-flag": "This unit is set to tax every turn, so it taxes without an order.",
+    "tax-ready-men":
+      "Only 28 of its 445 men can tax: it has no Combat skill and only 28 weapons or mounts its men can use.",
     "includes-take": "Includes 100 taken from Workers (6567) in this hex.",
     "includes-take-unshown":
       "Includes 100 taken from unit 999, which your report does not show here.",
@@ -1036,6 +1038,44 @@ describe("the silver notes' reachability (ah-hvt8, ah-x36v)", () => {
       expect(note.say(note.example())).toBe(SAID_BEFORE[id]);
     }
   );
+});
+
+// `rules/economy_taxingpillaging`: "A unit may TAX if it has Combat skill of at least level 1, has
+// a weapon and the appropriate skill to use it, has a mount and sufficient skill to ride it in
+// combat ..." - the reason a partly armed taxer's figure is below headcount x 50 (`ah-91xus`).
+describe("a partly armed taxer's reason", () => {
+  const noteFor = (silver: Partial<UnitSilver>, drawn: SilverCauseGroup[] = []) =>
+    silverNoteLines(
+      { unit: aReportUnit(), silver: aUnitSilver(silver), warned: false, countUpkeep: true },
+      drawn
+    );
+  const taxedRow: SilverCauseGroup[] = [
+    { cause: "taxed", amount: 1400, entries: [{ amount: 1400, cause: "taxed", line: null, other: null }] }
+  ];
+
+  it("counts one man and one weapon or mount", () => {
+    expect(noteFor({ taxReady: { ready: 1, men: 445 } })).toContain(
+      "Only 1 of its 445 men can tax: it has no Combat skill and only 1 weapon or mount its men can use."
+    );
+  });
+
+  it("stays beside the taxed row that already gives the count", () => {
+    expect(noteFor({ taxesByFlag: true, taxReady: { ready: 28, men: 445 } }, taxedRow)).toContain(
+      "Only 28 of its 445 men can tax: it has no Combat skill and only 28 weapons or mounts its men can use."
+    );
+  });
+
+  it("stays on its own when the month cannot be added up", () => {
+    expect(
+      noteFor({ doubt: "unknown-tax-base", atMonthEnd: null, taxReady: { ready: 28, men: 445 } })
+    ).toContain(
+      "Only 28 of its 445 men can tax: it has no Combat skill and only 28 weapons or mounts its men can use."
+    );
+  });
+
+  it("says nothing when every man can tax", () => {
+    expect(noteFor({ taxesByFlag: true }, taxedRow).join(" ")).not.toContain("can tax");
+  });
 });
 
 describe("what a drawn cause line already says", () => {

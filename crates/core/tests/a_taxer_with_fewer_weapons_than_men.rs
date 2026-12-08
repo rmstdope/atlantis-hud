@@ -12,7 +12,7 @@
 //! all its swords and mithril swords to ArmorerA (13610), it keeps the 2 admantium swords: 2 taxers.
 
 use atlantis_hud_core::orders::semantics::{review_turn, CheckOptions};
-use atlantis_hud_core::orders::silver::SilverChangeCause;
+use atlantis_hud_core::orders::silver::{SilverChangeCause, TaxReady, UnitSilver};
 use atlantis_hud_core::report::orders::extract_orders_template;
 use atlantis_hud_core::report::{classify_units, parse_report_full};
 
@@ -31,8 +31,8 @@ fn orders(lines: &str) -> String {
     template.replace(&header, &format!("{header}{lines}\n"))
 }
 
-/// What City Guards' SILVER row says it taxes, with `lines` in its block.
-fn taxed(lines: &str) -> i64 {
+/// City Guards' SILVER forecast, with `lines` in its block.
+fn silver(lines: &str) -> UnitSilver {
     let mut parsed = parse_report_full(atlantis_hud_fixtures::G3_F42_T42.text);
     classify_units(&mut parsed, &ruleset());
     let review = review_turn(
@@ -46,6 +46,12 @@ fn taxed(lines: &str) -> i64 {
         .iter()
         .find(|silver| silver.unit_id == CITY_GUARDS)
         .expect("City Guards has a silver row")
+        .clone()
+}
+
+/// What City Guards' SILVER row says it taxes, with `lines` in its block.
+fn taxed(lines: &str) -> i64 {
+    silver(lines)
         .changes
         .iter()
         .filter(|change| change.cause == SilverChangeCause::Taxed)
@@ -72,5 +78,42 @@ fn a_fully_armed_unit_still_taxes_for_every_man() {
     assert!(
         armed > 2 * 50,
         "445 armed men tax for more than two: taxed {armed}"
+    );
+}
+
+/// The acceptance case of `ah-91xus`: with its plain swords given away City Guards keeps 13
+/// mithril swords, is given 13 more by SmithsM's own `GIVE 13303 ALL MSWO`, and holds 2 admantium
+/// swords - 28 weapons needing no skill (`data/MSWO`, `data/ASWR`: "No skill is needed to wield
+/// this weapon"), so 28 of its 445 men can tax, and the breakdown says so.
+#[test]
+fn the_breakdown_says_twenty_eight_of_four_hundred_and_forty_five_men_can_tax() {
+    let guards = silver("GIVE 13610 ALL SWOR");
+    assert_eq!(
+        guards.tax_ready,
+        Some(TaxReady {
+            ready: 28,
+            men: 445
+        })
+    );
+    let taxed: i64 = guards
+        .changes
+        .iter()
+        .filter(|change| change.cause == SilverChangeCause::Taxed)
+        .map(|change| change.amount)
+        .sum();
+    assert_eq!(taxed, 1400, "the count is the one the forecast prices");
+}
+
+#[test]
+fn a_fully_armed_unit_says_nothing_about_how_many_can_tax() {
+    assert_eq!(silver("").tax_ready, None);
+}
+
+/// With its mithril swords given away too, City Guards keeps the 2 admantium swords: 2 of 445.
+#[test]
+fn two_kept_weapons_say_two_of_four_hundred_and_forty_five_men_can_tax() {
+    assert_eq!(
+        silver("GIVE 13610 ALL SWOR\nGIVE 13610 ALL MSWO").tax_ready,
+        Some(TaxReady { ready: 2, men: 445 })
     );
 }

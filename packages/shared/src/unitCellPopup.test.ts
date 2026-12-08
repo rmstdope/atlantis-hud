@@ -2230,6 +2230,47 @@ describe("the column popups", () => {
     expect(popup.lines[2]?.why).toBe("no month-long order, arrives too late");
   });
 
+  // `rules/economy_taxingpillaging`: without Combat skill a man taxes only with a weapon or mount
+  // he can use, so the taxed row says how many of the unit's men can (`ah-91xus`).
+  describe("a partly armed taxer's taxed row", () => {
+    const taxedWhy = (overrides: Parameters<typeof aUnitSilver>[0], line: number | null) =>
+      columnPopup(
+        popupForCell(
+          "silver",
+          unit({ own: true }),
+          facts({
+            silver: aUnitSilver({
+              held: 2500,
+              atMonthEnd: 3900,
+              changes: [{ amount: 1400, cause: "taxed", line, other: null }],
+              ...overrides
+            })
+          })
+        )
+      ).lines.find((row) => row.label === "taxed")?.why;
+
+    it("follows the every-turn words with the count", () => {
+      expect(taxedWhy({ taxesByFlag: true, taxReady: { ready: 28, men: 445 } }, null)).toBe(
+        "set to tax every turn, 28 of 445 men can tax"
+      );
+    });
+
+    it("is the count alone under a TAX order", () => {
+      expect(taxedWhy({ taxReady: { ready: 28, men: 445 } }, 3)).toBe("28 of 445 men can tax");
+    });
+
+    it("counts one man", () => {
+      expect(taxedWhy({ taxesByFlag: true, taxReady: { ready: 1, men: 445 } }, null)).toBe(
+        "set to tax every turn, 1 of 445 men can tax"
+      );
+    });
+
+    it("says nothing new when every man can tax", () => {
+      expect(taxedWhy({ taxesByFlag: true }, null)).toBe("set to tax every turn");
+      expect(taxedWhy({}, 3)).toBeUndefined();
+    });
+  });
+
   // `rules/sequenceofevents`: ENTERTAIN and WORK are processed after STUDY, BUY and BUILD, so a
   // wage cannot pay for any of them.
   it("the silver popup says that wages arrive too late", () => {

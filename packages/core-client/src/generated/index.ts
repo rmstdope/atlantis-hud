@@ -134,6 +134,7 @@ export type { StudyPlanRecord } from "./StudyPlanRecord";
 export type { StudyTeacher } from "./StudyTeacher";
 export type { SwimCapacity } from "./SwimCapacity";
 export type { TakenUnshown } from "./TakenUnshown";
+export type { TaxReady } from "./TaxReady";
 export type { TooManyPoints } from "./TooManyPoints";
 export type { TraceMoveOrdersRequest } from "./TraceMoveOrdersRequest";
 export type { TradeRoute } from "./TradeRoute";

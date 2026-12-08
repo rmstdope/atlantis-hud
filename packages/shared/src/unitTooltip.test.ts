@@ -1893,6 +1893,8 @@ describe("no note can be shadowed by another (ah-x36v)", () => {
       lateIncomeForeignSharer: true,
       worksByDefault: true,
       taxesByFlag: true,
+      // `ah-91xus`: some but not all of its men can tax.
+      taxReady: { ready: 28, men: 445 },
       castMade: 2,
       castMadeNamed: "2 amulets of protection",
       castWanted: 3,

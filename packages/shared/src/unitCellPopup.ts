@@ -2211,6 +2211,12 @@ function silverCauseWhy(
   if (group.cause === "taxed" && silver.taxesByFlag && noOrder) {
     parts.push("set to tax every turn");
   }
+  // `rules/economy_taxingpillaging`: without Combat skill a man taxes only with a weapon or mount
+  // he can use, so a figure far below headcount x 50 says how many could (`ah-91xus`). The reason
+  // is the `tax-ready-men` note's.
+  if (group.cause === "taxed" && silver.taxReady) {
+    parts.push(`${silver.taxReady.ready} of ${silver.taxReady.men} men can tax`);
+  }
   if (group.cause === "worked" && silver.worksByDefault && noOrder) {
     parts.push("no month-long order");
   }

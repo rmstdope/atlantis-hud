@@ -10,6 +10,7 @@ import type { ShortBuy } from "./ShortBuy";
 import type { SilverChange } from "./SilverChange";
 import type { SilverDoubt } from "./SilverDoubt";
 import type { SilverSpender } from "./SilverSpender";
+import type { TaxReady } from "./TaxReady";
 
 /**
  * What one unit's month is expected to do to its silver.
@@ -389,6 +390,18 @@ worksByDefault: boolean,
  * explains itself.
  */
 taxesByFlag: boolean, 
+/**
+ * How many of its men this taxer can tax with, when that is some of them but not all - set
+ * so the hover can say why its tax is below headcount x $50 (`ah-91xus`).
+ *
+ * `rules/economy_taxingpillaging`: "A unit may TAX if it has Combat skill of at least level 1,
+ * has a weapon and the appropriate skill to use it, has a mount and sufficient skill to ride
+ * it in combat or is a mage who knows a spell which damages enemies." `ready` is
+ * [`readiness`]'s count, the very one [`taxing_men`] prices. `None` for a unit that does not
+ * tax, one whose every man can, one whose readiness cannot be told (every man is priced
+ * then), and one with no man able to - the `tax-without-combat-ready-men` warning says that.
+ */
+taxReady: TaxReady | null, 
 /**
  * How many of the item its `CAST` order creates this unit will make. `0` for a unit with no
  * such order, and for a mage whose level makes none of the thing (`ah-ofpb.4`).
