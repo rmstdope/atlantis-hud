@@ -1,0 +1,170 @@
+<!doctype html>
+<!--
+  The house frame of a detailed drawing (cb-buko; the agreed look is docs/ui/cb-buko-tabs.html and
+  cb-buko-states.html). scripts/ux-sheet fills the two marker lines below; nothing else writes here.
+  Every class starts with `ux-' and only `body' is styled by element, so what is drawn inside a tab
+  keeps the product's own look.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The states — Quiet note · A unit with one unread sentence at the end of its line keeps its men and silver</title>
+<style>
+  body{margin:0;padding:1px 8px;background:#f4f4f5}
+  .ux-page{max-width:980px;margin:14px auto 30px;background:#fff;border:1px solid #e4e4e7;border-radius:10px}
+  .ux-head,.ux-tabs,.ux-intro{font-family:system-ui,-apple-system,sans-serif;line-height:normal;text-align:left;color:#18181b}
+  .ux-head{padding:14px 16px 0}
+  .ux-work{font-size:12px;color:#71717a;text-transform:uppercase;letter-spacing:.04em}
+  .ux-heading{margin:2px 0 10px;font-size:19px}
+  .ux-tabrow{position:relative}
+  .ux-tabrow::before,.ux-tabrow::after{content:"";position:absolute;top:0;bottom:1px;width:44px;pointer-events:none;opacity:0}
+  .ux-tabrow::before{left:0;background:linear-gradient(to left,rgba(255,255,255,0),#fff)}
+  .ux-tabrow::after{right:0;background:linear-gradient(to right,rgba(255,255,255,0),#fff)}
+  .ux-tabrow.ux-more-left::before,.ux-tabrow.ux-more-right::after{opacity:1}
+  .ux-tabs{display:flex;gap:4px;border-bottom:1px solid #e4e4e7;padding:0 16px;overflow-x:auto}
+  .ux-tab{flex:none;border:0;border-radius:0;background:none;margin:0;font:inherit;font-size:14px;padding:8px 12px;color:#52525b;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+  .ux-tab[aria-selected="true"]{color:#18181b;border-bottom-color:#7c3aed;font-weight:600}
+  .ux-tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;margin-left:6px;font-weight:600}
+  .ux-rec{background:#ede9fe;color:#5b21b6}
+  .ux-agreed{background:#dcfce7;color:#166534}
+  .ux-panel[hidden]{display:none!important}
+  .ux-intro{padding:12px 16px 4px}
+  .ux-name{margin:0;font-size:16px}
+  .ux-cost{margin:3px 0 0;font-size:13px;color:#52525b}
+  .ux-why{margin:3px 0 0;font-size:13px;color:#5b21b6}
+  .ux-draw{padding:12px 16px 16px}
+</style></head><body>
+
+<style>
+.lk-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-family:system-ui,-apple-system,sans-serif}
+@media (max-width:820px){.lk-wrap{grid-template-columns:1fr}}
+.lk-box{background:#171d26;border:1px solid #26303d;border-radius:6px;padding:12px 14px;color:#dbe3ec;font-size:13px}
+.lk-cap{color:#8a97a8;font-size:11px;letter-spacing:1.3px;text-transform:uppercase;margin-bottom:8px}
+.lk-name{font-size:15px;font-weight:600;margin-bottom:6px}
+.lk-amber{background:#1c232e;border-left:3px solid #d9a441;padding:8px 11px;margin:6px 0 10px;font-size:12.5px}
+.lk-quiet{color:#8a97a8;font-size:12px;font-style:italic;margin:4px 0 10px}
+.lk-row{display:flex;justify-content:space-between;border-top:1px solid rgba(38,48,61,.6);padding:5px 0}
+.lk-row span:first-child{color:#8a97a8;font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+.lk-mono{font-family:'SF Mono',Menlo,monospace;font-size:12px}
+.lk-bad{color:#d97070}
+.lk-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.lk-tbl th{text-align:left;color:#8a97a8;font-weight:normal;font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;padding:5px 6px;border-bottom:1px solid #26303d}
+.lk-tbl td{padding:5px 6px;border-bottom:1px solid rgba(38,48,61,.5)}
+.lk-line{font-family:'SF Mono',Menlo,monospace;font-size:11px;color:#a3b0c0;background:#0d1219;padding:6px 8px;border-radius:4px;margin:4px 0;white-space:pre-wrap;word-break:break-word}
+.lk-hl{text-decoration:underline wavy #d9a441;text-underline-offset:3px;color:#dbe3ec}
+.lk-full{grid-column:1/-1}
+</style>
+<div class="ux-page">
+<header class="ux-head">
+<div class="ux-work">A unit with one unread sentence at the end of its line keeps its men and silver</div>
+<h1 class="ux-heading">The states — Quiet note</h1>
+</header>
+<div class="ux-tabrow"><div class="ux-tabs" role="tablist">
+<button type="button" class="ux-tab" role="tab" data-ux-tab="1" id="ux-tab-1" aria-controls="ux-panel-1" aria-selected="true" tabindex="0">Only the end of the line unread</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="2" id="ux-tab-2" aria-controls="ux-panel-2" aria-selected="false" tabindex="-1">Part of what it holds also lost</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="3" id="ux-tab-3" aria-controls="ux-panel-3" aria-selected="false" tabindex="-1">Another unit in the hex really unread</button>
+</div></div>
+<section class="ux-panel" role="tabpanel" id="ux-panel-1" aria-labelledby="ux-tab-1">
+<div class="ux-intro">
+<h2 class="ux-name">Only the end of the line unread</h2>
+<p class="ux-cost">Everything the unit holds shows as the report gives it; advice is given as for any other unit. The line stays in the Not read list.</p>
+</div>
+<div class="ux-draw">
+<div class="lk-wrap">
+ <div class="lk-box"><p class="lk-cap">Unit panel</p>
+  <div class="lk-name">Sailors (11125)</div>
+  <p class="lk-quiet">The end of this unit's line in the turn report could not be read. Everything it holds was read.</p>
+  <div class="lk-row"><span>Men</span><span class="lk-mono">3</span></div>
+  <div class="lk-row"><span>Silver</span><span class="lk-mono">120 → 90 at month end</span></div>
+ </div>
+ <div class="lk-box"><p class="lk-cap">Hex units table</p>
+  <table class="lk-tbl"><tr><th>Unit</th><th>Men</th><th>Silver</th></tr>
+  <tr><td>Sailors (11125)</td><td class="lk-mono">3</td><td class="lk-mono">120</td></tr>
+  <tr><td>Sailors (12590)</td><td class="lk-mono">1</td><td class="lk-mono">0</td></tr></table>
+ </div>
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-2" aria-labelledby="ux-tab-2" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Part of what it holds also lost</h2>
+<p class="ux-cost">If anything the unit holds was also not read (a cut-short line, an item that would not read), today&#39;s full warning wins, unchanged: men not known, silver ?, the amber banner and the floor line.</p>
+</div>
+<div class="ux-draw">
+<div class="lk-wrap">
+ <div class="lk-box"><p class="lk-cap">Unit panel</p>
+  <div class="lk-name">Sailors (11125)</div>
+  <div class="lk-amber">Part of this unit was not read. Its line in the turn report was not in a shape Atlantis HUD could read, so what it holds is not fully known and no advice is given for it.</div>
+  <div class="lk-row"><span>Men</span><span class="lk-mono">not known</span></div>
+  <div class="lk-row"><span>Silver</span><span class="lk-mono">?</span></div>
+ </div>
+ <div class="lk-box"><p class="lk-cap">Hex units table</p>
+  <div class="lk-amber">⚠ 1 of these 2 units could not be read. Anything counted here is a floor.</div>
+  <table class="lk-tbl"><tr><th>Unit</th><th>Men</th><th>Silver</th></tr>
+  <tr><td>Sailors (11125)</td><td class="lk-mono">not known</td><td class="lk-mono">?</td></tr>
+  <tr><td>Sailors (12590)</td><td class="lk-mono">1</td><td class="lk-mono">0</td></tr></table>
+ </div>
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-3" aria-labelledby="ux-tab-3" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Another unit in the hex really unread</h2>
+<p class="ux-cost">The table&#39;s warning counts only units that lost part of what they hold. The quiet unit is not counted.</p>
+</div>
+<div class="ux-draw">
+<div class="lk-wrap">
+ <div class="lk-box lk-full"><p class="lk-cap">Hex units table</p>
+  <div class="lk-amber">⚠ 1 of these 3 units could not be read. Anything counted here is a floor.</div>
+  <table class="lk-tbl"><tr><th>Unit</th><th>Men</th><th>Silver</th></tr>
+  <tr><td>Sailors (11125)</td><td class="lk-mono">3</td><td class="lk-mono">120</td></tr>
+  <tr><td>Sailors (12590)</td><td class="lk-mono">1</td><td class="lk-mono">0</td></tr>
+  <tr><td>Scouts (13002)</td><td class="lk-mono">not known</td><td class="lk-mono">?</td></tr></table>
+ </div>
+</div>
+</div>
+</section>
+</div>
+<script>
+// Tabs: one panel on screen, the left and right arrow keys move between them, nothing persists.
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ux-tabs > .ux-tab'));
+  if (!tabs.length) return;
+  var row = tabs[0].parentNode, wrap = row.parentNode;
+  function selected(){ return tabs.findIndex(function(t){ return t.getAttribute('aria-selected') === 'true'; }); }
+  // A faded edge on whichever side has tabs out of view.
+  function fade(){
+    wrap.classList.toggle('ux-more-left', row.scrollLeft > 1);
+    wrap.classList.toggle('ux-more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  }
+  // Scrolls the row alone: scrollIntoView would move the page too.
+  function reveal(tab){
+    var t = tab.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (t.left < r.left) row.scrollLeft -= r.left - t.left + 16;
+    else if (t.right > r.right) row.scrollLeft += t.right - r.right + 16;
+    fade();
+  }
+  function select(i){
+    tabs.forEach(function(t, n){
+      t.setAttribute('aria-selected', n === i ? 'true' : 'false');
+      t.tabIndex = n === i ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = n !== i;
+    });
+    reveal(tabs[i]);
+  }
+  tabs.forEach(function(t, i){ t.addEventListener('click', function(){ select(i); }); });
+  document.addEventListener('keydown', function(e){
+    var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    // A control a drawing carries (a field, a button, a slider) keeps its own arrows.
+    if (e.target.closest && e.target.closest('.ux-draw')) return;
+    e.preventDefault();
+    var focused = tabs.indexOf(document.activeElement) >= 0;
+    var i = (selected() + step + tabs.length) % tabs.length;
+    select(i);
+    if (focused) tabs[i].focus({preventScroll: true});
+  });
+  row.addEventListener('scroll', fade);
+  window.addEventListener('resize', fade);
+  window.addEventListener('load', function(){ reveal(tabs[selected()]); });
+  reveal(tabs[selected()]);
+})();
+</script></body></html>
