@@ -319,6 +319,7 @@ fn claim_case(upkeep: i64, late_income: i64, shared_silver_covered: i64) -> Unit
         late_income_foreign_sharer: false,
         borrowed_for_orders: 0,
         taxes_by_flag: false,
+        tax_ready: None,
         own_food_covered: 0,
         forced_own_food: 0,
         forced_own_food_tag: None,

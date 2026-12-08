@@ -314,6 +314,7 @@ export function aUnitSilver(overrides: Partial<UnitSilver> = {}): UnitSilver {
     productionForeignSharer: false,
     worksByDefault: false,
     taxesByFlag: false,
+    taxReady: null,
     castMade: 0,
     castMadeNamed: null,
     castWanted: 0,
