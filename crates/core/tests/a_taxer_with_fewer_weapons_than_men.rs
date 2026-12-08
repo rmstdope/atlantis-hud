@@ -11,8 +11,8 @@
 //! swords, 13 mithril swords and 2 admantium swords (`neworigins-3.0.0-g3-f42-t42.rep:1425`). Given
 //! all its swords and mithril swords to ArmorerA (13610), it keeps the 2 admantium swords: 2 taxers.
 
-use atlantis_hud_core::orders::silver::SilverChangeCause;
 use atlantis_hud_core::orders::semantics::{review_turn, CheckOptions};
+use atlantis_hud_core::orders::silver::SilverChangeCause;
 use atlantis_hud_core::report::orders::extract_orders_template;
 use atlantis_hud_core::report::{classify_units, parse_report_full};
 
@@ -67,5 +67,8 @@ fn two_kept_weapons_tax_for_two_men() {
 #[test]
 fn a_fully_armed_unit_still_taxes_for_every_man() {
     let armed = taxed("");
-    assert!(armed > 2 * 50, "445 armed men tax for more than two: taxed {armed}");
+    assert!(
+        armed > 2 * 50,
+        "445 armed men tax for more than two: taxed {armed}"
+    );
 }
