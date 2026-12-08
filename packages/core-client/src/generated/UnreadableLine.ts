@@ -18,7 +18,8 @@ text: string, lost: LostBlock | null,
 /**
  * For a `Unit` row whose unit still reached the map, how much of it was read.
  *
- * `None` for every other row, and never `Some(UnitRead::Complete)` — a completely read unit is
- * not on this list at all.
+ * `None` for every other row. `Some(UnitRead::Complete)` only for a unit whose holdings were
+ * all read and only the end of its line was not (`ReportUnit::line_end_unread`, ah-lykp4); a
+ * unit read in full is not on this list at all.
  */
 unitRead: UnitRead | null, };

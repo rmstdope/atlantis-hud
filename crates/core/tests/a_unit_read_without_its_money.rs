@@ -89,6 +89,22 @@ fn the_forecast_keeps_silver_it_did_read() {
     assert_eq!(silver.at_month_end, None);
 }
 
+/// `ah-lykp4`: unit 3364's line ends in a sentence nobody can read, and nothing else is lost. Its
+/// month is priced exactly as it is without that sentence.
+#[test]
+fn an_unread_end_alone_costs_the_forecast_nothing() {
+    let report = the_report();
+    let tailed = rewrite_line(
+        &report,
+        "  Skills: lumberjack [LUMB] 5 (450).",
+        "  Skills: lumberjack [LUMB] 5 (450). Favourite colour: blue.",
+    );
+    let silver = forecast_of(&tailed, "3364");
+    assert_eq!(silver.doubt, None);
+    assert_eq!(silver.held, 563);
+    assert_eq!(silver, forecast_of(&report, "3364"));
+}
+
 /// The regression that matters. Every unit of every committed fixture is read whole, so none of
 /// them may carry either new doubt - which is also what proves `money_read_of` reads the report's
 /// own items rather than the projection's, since this month's gifts move silver about freely.
