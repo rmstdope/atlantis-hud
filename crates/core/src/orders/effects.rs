@@ -3079,6 +3079,19 @@ struct Working {
     unguardable: std::collections::BTreeSet<String>,
 }
 
+/// Takes a refused guard off a unit's flags and its `on_guard`, as `Game::DoGuard1Orders`
+/// (`../Atlantis/runorders.cpp`) sets its guard to `GUARD_NONE` (`ah-r5018`, `ah-pf4xo`).
+fn clear_guard(unit: &mut crate::report::model::ReportUnit) {
+    crate::report::flags::apply(
+        &mut unit.flags,
+        crate::report::flags::FlagChange::Toggle {
+            setting: crate::report::flags::Setting::Guarding,
+            on: false,
+        },
+    );
+    unit.on_guard = crate::report::flags::is_guarding(&unit.flags);
+}
+
 /// What the report can say about a named `TRANSPORT`/`DISTRIBUTE` target (`ah-64wm`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum TransportTargetOutcome {
@@ -3504,6 +3517,11 @@ impl Working {
             unit.new_ship = effect.new_ship.clone();
             unit.refused_casts = effect.refused_casts.clone();
             unit.fleet_stays = effect.fleet_stays;
+            // `Game::DoGuard1Orders` clears a `GUARD 1` the unit cannot tax for, after the flag
+            // orders `visit` applied - the AVOID it cancelled stays cancelled (`ah-pf4xo`).
+            if effect.guard_refused {
+                clear_guard(&mut unit.unit);
+            }
             unit.created = effect
                 .moved
                 .iter()
@@ -3617,13 +3635,7 @@ impl Working {
             // (`Game::ProcessGuardOrder`, `../Atlantis/parseorders.cpp`), but the guard itself is
             // cleared where the hex refuses it (`ah-r5018`).
             if self.unguardable.contains(&unit.region_id) {
-                crate::report::flags::apply(
-                    &mut unit.flags,
-                    crate::report::flags::FlagChange::Toggle {
-                        setting: crate::report::flags::Setting::Guarding,
-                        on: false,
-                    },
-                );
+                clear_guard(unit);
             }
             // Derived rather than maintained: keeping `on_guard` and the flag list in step by hand
             // is exactly the defect this replaces.
