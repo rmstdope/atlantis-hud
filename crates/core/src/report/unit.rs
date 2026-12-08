@@ -28,7 +28,8 @@ use super::scan::{
 /// plural `Unit::ReadyItem` writes for more than one weapon - cost a unit its last skill
 /// (ah-vcdoj). Now [`unknown_sentence_start`] cuts such a sentence off a section and the unit is
 /// marked `line_end_unread`, so the next unlisted label shows as a notice rather than a missing
-/// skill (ah-qz8y5), without doubting the figures that were read (ah-lykp4). `Has visited` is the one label written without a colon.
+/// skill (ah-qz8y5), without doubting the figures that were read (ah-lykp4). `Has visited` is the
+/// one label written without a colon.
 const SECTION_LABELS: &[(&str, &str)] = &[
     ("Weight", ":"),
     ("Capacity", ":"),
@@ -1002,6 +1003,22 @@ mod tests {
         .expect("unit should parse");
         assert_eq!(cut_short.read, UnitRead::Partial);
         assert!(!cut_short.line_end_unread);
+    }
+
+    /// Nothing it holds was lost, so a unit with no items at all is read in full too: the unread end
+    /// no longer turns it into `Nothing` (ah-lykp4).
+    #[test]
+    fn a_unit_with_no_items_and_only_an_unread_end_is_read_in_full() {
+        let unit = parse_unit(
+            "* Scout (1234), Borg (73). Skills: combat [COMB] 1 (30). Favourite colour: blue.",
+            true,
+            "1:1,1",
+            None,
+        )
+        .expect("unit should parse");
+        assert!(unit.items.is_empty());
+        assert_eq!(unit.read, UnitRead::Complete);
+        assert!(unit.line_end_unread);
     }
 
     #[test]
