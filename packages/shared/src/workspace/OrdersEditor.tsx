@@ -276,8 +276,8 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
         doc: shownUnitText(latest.current.text, latest.current.savedAt),
         extensions: [
           history(),
-          // Order OCD, as the word ends: the space or newline that finishes a keyword uppercases
-          // it in the same transaction that inserts the space, so one Ctrl+Z puts back both.
+          // Order OCD, as a word ends: a space or newline uppercases every keyword before it in
+          // the same transaction that inserts it, so one Ctrl+Z puts back both.
           // Never annotated External - this change must reach onChange and be saved.
           EditorView.inputHandler.of((editor, from, to, inserted) => {
             if (!latest.current.orderOcd) {
