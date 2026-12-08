@@ -3072,6 +3072,10 @@ struct Working {
     hex_of_region: BTreeMap<String, crate::report::model::Coordinate>,
     /// Which advisory checks are on, for the refusals the forecast makes itself (`ah-7ale.2.2.2`).
     options: super::semantics::CheckOptions,
+    /// The region ids nobody may guard in ([`crate::movement::rules::Ruleset::allows_guard_in`]):
+    /// `Game::DoGuard1Orders` (`../Atlantis/runorders.cpp`) clears a `GUARD 1` there, so the
+    /// preview never shows it taken (`ah-r5018`).
+    unguardable: std::collections::BTreeSet<String>,
 }
 
 /// What the report can say about a named `TRANSPORT`/`DISTRIBUTE` target (`ah-64wm`).
@@ -3188,6 +3192,12 @@ impl Working {
             BTreeMap::new();
         let mut hex_of_region: BTreeMap<String, crate::report::model::Coordinate> = BTreeMap::new();
         let hexes = HexStandings::of(report, Some(&ruleset));
+        let unguardable = report
+            .regions
+            .iter()
+            .filter(|region| !ruleset.allows_guard_in(&region.terrain))
+            .map(|region| region.region_id.clone())
+            .collect();
         for region in &report.regions {
             hex_of_region.insert(region.region_id.clone(), region.coordinate);
             let shown = shown_in_region.entry(region.region_id.clone()).or_default();
@@ -3220,6 +3230,7 @@ impl Working {
             transfers: Vec::new(),
             hex_of_region,
             options,
+            unguardable,
         }
     }
 
@@ -3601,6 +3612,18 @@ impl Working {
         } else if let Some(change) = flag {
             let unit = &mut self.units[active].unit;
             crate::report::flags::apply(&mut unit.flags, change);
+            // The GUARD 1 still cancels an AVOID, the two being one setting in the engine
+            // (`Game::ProcessGuardOrder`, `../Atlantis/parseorders.cpp`), but the guard itself is
+            // cleared where the hex refuses it (`ah-r5018`).
+            if self.unguardable.contains(&unit.region_id) {
+                crate::report::flags::apply(
+                    &mut unit.flags,
+                    crate::report::flags::FlagChange::Toggle {
+                        setting: crate::report::flags::Setting::Guarding,
+                        on: false,
+                    },
+                );
+            }
             // Derived rather than maintained: keeping `on_guard` and the flag list in step by hand
             // is exactly the defect this replaces.
             unit.on_guard = crate::report::flags::is_guarding(&unit.flags);

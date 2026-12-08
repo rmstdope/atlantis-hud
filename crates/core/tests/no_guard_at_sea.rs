@@ -130,3 +130,35 @@ fn a_land_hex_of_the_same_turn_is_still_called_unguarded() {
         land.region_id
     );
 }
+
+/// `ah-r5018`: the preview the units table draws from applied the `GUARD 1` the game refuses at
+/// sea, so a refused guard still showed as on guard with the G flag. `Game::DoGuard1Orders`
+/// (`../Atlantis/runorders.cpp`) sets the unit's guard to `GUARD_NONE` in an ocean region, so next
+/// month it is not on guard.
+#[test]
+fn a_guard_refused_at_sea_does_not_preview_as_on_guard() {
+    let response = atlantis_hud_core::orders::effects::preview_orders_for_remembered_report(
+        &mut atlantis_hud_core::cache::ReportCache::new(),
+        atlantis_hud_fixtures::RULESET_JSON,
+        atlantis_hud_fixtures::G3_F42_T42.text,
+        "[]",
+        &orders("GUARD 1"),
+    )
+    .expect("the ruleset loads");
+    let sailor = response
+        .regions
+        .iter()
+        .flat_map(|region| region.units.iter())
+        .find(|row| row.unit.unit_id == SAILOR)
+        .expect("the Sailor is previewed");
+    assert!(!sailor.unit.on_guard, "{:?}", sailor.unit.flags);
+    assert!(
+        !sailor
+            .unit
+            .flags
+            .iter()
+            .any(|flag| flag == "on guard" || flag == "guarding"),
+        "{:?}",
+        sailor.unit.flags
+    );
+}
