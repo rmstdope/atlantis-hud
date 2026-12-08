@@ -130,3 +130,58 @@ fn a_land_hex_of_the_same_turn_is_still_called_unguarded() {
         land.region_id
     );
 }
+
+/// `ah-r5018`: the preview the units table draws from applied the `GUARD 1` the game refuses at
+/// sea, so a refused guard still showed as on guard with the G flag. `Game::DoGuard1Orders`
+/// (`../Atlantis/runorders.cpp`) sets the unit's guard to `GUARD_NONE` in an ocean region, so next
+/// month it is not on guard.
+#[test]
+fn a_guard_refused_at_sea_does_not_preview_as_on_guard() {
+    let sailor = previewed_sailor("GUARD 1");
+    assert!(!sailor.on_guard, "{:?}", sailor.flags);
+    assert!(
+        !sailor
+            .flags
+            .iter()
+            .any(|flag| flag == "on guard" || flag == "guarding"),
+        "{:?}",
+        sailor.flags
+    );
+}
+
+/// The refused `GUARD 1` still cancels an AVOID written above it: `Game::ProcessGuardOrder`
+/// (`../Atlantis/parseorders.cpp`) replaces the one guard setting with `GUARD_SET` before
+/// `Game::DoGuard1Orders` clears it at sea, so the unit ends the month neither guarding nor
+/// avoiding (`rules/guard`: the two flags are mutually exclusive).
+#[test]
+fn a_guard_refused_at_sea_still_cancels_an_avoid() {
+    let sailor = previewed_sailor("AVOID 1\nGUARD 1");
+    assert!(!sailor.on_guard, "{:?}", sailor.flags);
+    assert!(
+        !sailor
+            .flags
+            .iter()
+            .any(|flag| flag == "avoiding" || flag == "on guard" || flag == "guarding"),
+        "{:?}",
+        sailor.flags
+    );
+}
+
+/// The Sailor's row in the preview of the turn's orders with `lines` in its block.
+fn previewed_sailor(lines: &str) -> atlantis_hud_core::report::model::ReportUnit {
+    let response = atlantis_hud_core::orders::effects::preview_orders_for_remembered_report(
+        &mut atlantis_hud_core::cache::ReportCache::new(),
+        atlantis_hud_fixtures::RULESET_JSON,
+        atlantis_hud_fixtures::G3_F42_T42.text,
+        "[]",
+        &orders(lines),
+    )
+    .expect("the ruleset loads");
+    response
+        .regions
+        .into_iter()
+        .flat_map(|region| region.units)
+        .find(|row| row.unit.unit_id == SAILOR)
+        .expect("the Sailor is previewed")
+        .unit
+}
