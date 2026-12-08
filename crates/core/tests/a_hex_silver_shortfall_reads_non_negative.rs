@@ -89,6 +89,13 @@ const POOL: i64 = 544_165;
 /// settled $27484 of it).
 const TAXED: i64 = 27_850;
 
+/// What the same taxers collect under Trident: $450 less. Unit (4196) is 30 hobbits holding 21
+/// swords with no skills, and Trident's `data/SWOR` - "No skill is needed to wield this weapon" -
+/// makes that 21 taxers, not 30 (`rules/economy_taxingpillaging`, "Each taxing character can collect
+/// $50"; `ah-o49f7`). New Origins has no hobbit (`data/HOBB` matches nothing), so under it the
+/// unit's readiness is unknown and keeps the optimistic headcount.
+const TAXED_UNDER_TRIDENT: i64 = TAXED - 9 * 50;
+
 /// ... and what its entertainers earn, under Trident only (`ah-6xb2`).
 const ENTERTAINED_UNDER_TRIDENT: i64 = 840;
 
@@ -114,7 +121,7 @@ fn a_giver_asking_far_beyond_the_pool_reads_non_negative_figures() {
 fn and_under_the_trident_ruleset_too() {
     assert_readable(
         &review(&common::trident_ruleset()),
-        TAXED + ENTERTAINED_UNDER_TRIDENT,
+        TAXED_UNDER_TRIDENT + ENTERTAINED_UNDER_TRIDENT,
     );
 }
 
