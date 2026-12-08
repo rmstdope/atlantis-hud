@@ -23,6 +23,11 @@ fn every_unit_in_every_fixture_is_read_completely() {
                     unit.name,
                     unit.read
                 );
+                assert!(
+                    !unit.line_end_unread,
+                    "{}: unit {} ({}) has an unread end",
+                    report.file, unit.unit_id, unit.name
+                );
             }
         }
 

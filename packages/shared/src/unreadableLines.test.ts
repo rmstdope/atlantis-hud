@@ -94,6 +94,15 @@ describe("unreadableCostNote for a unit that reached the map anyway", () => {
     );
   });
 
+  it("says quietly that a unit with only an unread end was read in full (ah-lykp4)", () => {
+    expect(unreadableCostNote(entry({ unitRead: "complete" }))).toBe(
+      "The unit is on the map and everything it holds was read. Only the end of its line could not be."
+    );
+    expect(unreadableClipboardText([entry({ unitRead: "complete" })], 71, null)).toContain(
+      "(the unit is on the map and everything it holds was read. Only the end of its line could not be)"
+    );
+  });
+
   it("renders the parenthesised lowercase form in the clipboard block", () => {
     expect(unreadableClipboardText([entry({ unitRead: "nothing" })], 71, null)).toContain(
       "(the unit is on the map, but nothing it holds could be read)"

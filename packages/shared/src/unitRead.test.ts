@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { aReportUnit, aUnitSilver } from "@atlantis/core-client";
 import {
   atMost,
+  lineEndUnreadNote,
   monthLostToAnUnreadLine,
   shareBoundedByAnUnreadUnit,
   NOT_KNOWN,
@@ -52,6 +53,26 @@ describe("unreadBannerText", () => {
   });
 });
 
+describe("lineEndUnreadNote (ah-lykp4)", () => {
+  const QUIET =
+    "The end of this unit's line in the turn report could not be read. Everything it holds was read.";
+
+  it("says quietly that only the end of a fully read unit's line was lost", () => {
+    expect(lineEndUnreadNote(aReportUnit({ read: "complete", lineEndUnread: true }))).toBe(QUIET);
+  });
+
+  it("says nothing of a unit read in full", () => {
+    expect(lineEndUnreadNote(aReportUnit({ read: "complete" }))).toBeNull();
+    expect(lineEndUnreadNote(aReportUnit({ read: "complete", lineEndUnread: false }))).toBeNull();
+  });
+
+  it("leaves a unit that lost part of what it holds to the amber banner", () => {
+    // The core never sets the marker beside a real loss; if one ever arrived, the loss still wins.
+    expect(lineEndUnreadNote(aReportUnit({ read: "partial", lineEndUnread: true }))).toBeNull();
+    expect(lineEndUnreadNote(aReportUnit({ read: "nothing", lineEndUnread: true }))).toBeNull();
+  });
+});
+
 describe("weightFloor", () => {
   const index = indexWeighing({ "mount:HORS": 50 });
 
@@ -95,6 +116,17 @@ describe("the line above a list of units", () => {
     ).toBe(2);
     expect(unreadCount([aReportUnit({ read: "complete" })])).toBe(0);
     expect(unreadCount([])).toBe(0);
+  });
+
+  it("leaves out a unit whose only unread part is the end of its line (ah-lykp4)", () => {
+    const quiet = aReportUnit({ read: "complete", lineEndUnread: true });
+    const units = [quiet, aReportUnit({ read: "partial" }), aReportUnit({ read: "complete" })];
+    expect(unitWasFullyRead(quiet)).toBe(true);
+    expect(unreadBannerText(quiet)).toBeNull();
+    expect(unreadLine(unreadCount(units), units.length)).toBe(
+      "\u26a0 1 of these 3 units could not be read. Anything counted here is a floor."
+    );
+    expect(unreadLine(unreadCount([quiet]), 1)).toBeNull();
   });
 
   it("warns above a list holding a unit that was not read", () => {

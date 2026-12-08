@@ -376,6 +376,18 @@ export function UnreadBanner({ text }: { text: string }) {
   );
 }
 
+/**
+ * A quiet aside about a unit whose figures are all sound - the end of its line was not read, and
+ * nothing it holds was lost (ah-lykp4). Grey and unboxed on purpose: the amber banner is for a loss.
+ */
+export function QuietNote({ text }: { text: string }) {
+  return (
+    <p data-testid="unit-quiet-note" className="m-0 mb-2 text-xs italic text-ink-dim">
+      {text}
+    </p>
+  );
+}
+
 /** Warns that what follows was true at some earlier turn and may since have changed. */
 export function StaleBanner({ lastSeenTurn, ageInTurns }: { lastSeenTurn: number; ageInTurns: number }) {
   return (

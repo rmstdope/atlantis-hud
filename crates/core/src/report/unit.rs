@@ -27,8 +27,9 @@ use super::scan::{
 /// the section before it and spoil that section's last entry, which is how `Ready weapons` - the
 /// plural `Unit::ReadyItem` writes for more than one weapon - cost a unit its last skill
 /// (ah-vcdoj). Now [`unknown_sentence_start`] cuts such a sentence off a section and the unit is
-/// read as partial, so the next unlisted label shows as a notice rather than a missing skill
-/// (ah-qz8y5). `Has visited` is the one label written without a colon.
+/// marked `line_end_unread`, so the next unlisted label shows as a notice rather than a missing
+/// skill (ah-qz8y5), without doubting the figures that were read (ah-lykp4). `Has visited` is the
+/// one label written without a colon.
 const SECTION_LABELS: &[(&str, &str)] = &[
     ("Weight", ":"),
     ("Capacity", ":"),
@@ -165,8 +166,7 @@ pub fn parse_unit(
     let (head, sections, cut_unknown) = split_sections(without_description);
     let (name, unit_id, mut rest) = split_leading_id(&head)?;
 
-    // A sentence cut off a section was not read, so the unit was not read completely either.
-    let mut bad_field = cut_unknown;
+    let mut bad_field = false;
     let mut unit = ReportUnit {
         unit_id,
         name,
@@ -188,6 +188,7 @@ pub fn parse_unit(
         movement: None,
         structure_id: structure_id.map(str::to_string),
         read: UnitRead::Complete,
+        line_end_unread: false,
         description,
     };
 
@@ -257,6 +258,9 @@ pub fn parse_unit(
     } else {
         UnitRead::Complete
     };
+    // A sentence cut off a section was not read. Alone, it costs the unit none of its figures; beside
+    // a real loss, the loss is what the unit is shown as (ah-lykp4).
+    unit.line_end_unread = cut_unknown && unit.read == UnitRead::Complete;
 
     unit.men = count_men(&unit.items);
     unit.movement = crate::movement::mode::unit_movement(&unit);
@@ -940,7 +944,9 @@ mod tests {
         .expect("unit should parse");
         let tags: Vec<&str> = unit.skills.iter().map(|skill| skill.tag.as_str()).collect();
         assert_eq!(tags, ["COMB", "STEA"]);
-        assert_eq!(unit.read, UnitRead::Partial);
+        // Everything the unit holds was read: only the end of its line was not (ah-lykp4).
+        assert_eq!(unit.read, UnitRead::Complete);
+        assert!(unit.line_end_unread);
     }
 
     #[test]
@@ -955,7 +961,8 @@ mod tests {
         .expect("unit should parse");
         let tags: Vec<&str> = study.can_study.iter().map(|s| s.tag.as_str()).collect();
         assert_eq!(tags, ["FIRE", "FORC"]);
-        assert_eq!(study.read, UnitRead::Partial);
+        assert_eq!(study.read, UnitRead::Complete);
+        assert!(study.line_end_unread);
 
         let spell = parse_unit(
             "* Mage (1234), Borg (73), leader [LEAD]. Skills: fire [FIRE] 1 (30). \
@@ -967,6 +974,63 @@ mod tests {
         .expect("unit should parse");
         assert_eq!(spell.combat_spell.map(|s| s.tag).as_deref(), Some("FIRE"));
         assert_eq!(spell.description.as_deref(), Some("a note"));
-        assert_eq!(spell.read, UnitRead::Partial);
+        assert_eq!(spell.read, UnitRead::Complete);
+        assert!(spell.line_end_unread);
+    }
+
+    /// `ah-lykp4`: an unread end beside a real loss is the real loss. The full cut-short treatment
+    /// wins, and the quiet marker is not set.
+    #[test]
+    fn an_unknown_sentence_beside_a_lost_item_keeps_the_full_treatment() {
+        let bad_item = parse_unit(
+            "* Scout (1234), Borg (73), 3 leaders [LEAD], [SWOR]. \
+             Skills: combat [COMB] 1 (30). Favourite colour: blue.",
+            true,
+            "1:1,1",
+            None,
+        )
+        .expect("unit should parse");
+        assert_eq!(bad_item.read, UnitRead::Partial);
+        assert!(!bad_item.line_end_unread);
+
+        let cut_short = parse_unit(
+            "* Scout (1234), Borg (73), 3 leaders [LEAD]. Skills: combat [COMB] 1 (30). \
+             Favourite colour: blue,",
+            true,
+            "1:1,1",
+            None,
+        )
+        .expect("unit should parse");
+        assert_eq!(cut_short.read, UnitRead::Partial);
+        assert!(!cut_short.line_end_unread);
+    }
+
+    /// Nothing it holds was lost, so a unit with no items at all is read in full too: the unread end
+    /// no longer turns it into `Nothing` (ah-lykp4).
+    #[test]
+    fn a_unit_with_no_items_and_only_an_unread_end_is_read_in_full() {
+        let unit = parse_unit(
+            "* Scout (1234), Borg (73). Skills: combat [COMB] 1 (30). Favourite colour: blue.",
+            true,
+            "1:1,1",
+            None,
+        )
+        .expect("unit should parse");
+        assert!(unit.items.is_empty());
+        assert_eq!(unit.read, UnitRead::Complete);
+        assert!(unit.line_end_unread);
+    }
+
+    #[test]
+    fn a_unit_read_in_full_carries_no_unread_end() {
+        let unit = parse_unit(
+            "* Scout (1234), Borg (73), leader [LEAD]. Skills: combat [COMB] 1 (30).",
+            true,
+            "1:1,1",
+            None,
+        )
+        .expect("unit should parse");
+        assert_eq!(unit.read, UnitRead::Complete);
+        assert!(!unit.line_end_unread);
     }
 }

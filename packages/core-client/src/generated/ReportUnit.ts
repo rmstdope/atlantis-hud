@@ -58,6 +58,12 @@ structureId: string | null,
  */
 read: UnitRead, 
 /**
+ * One or more sentences at the end of the unit's line could not be read, though everything it
+ * holds was (ah-lykp4). Only ever `true` beside [`UnitRead::Complete`]: a unit that also lost
+ * part of what it holds is `Partial` or `Nothing`, and that treatment wins. Absent when false.
+ */
+lineEndUnread?: boolean, 
+/**
  * The unit's description, verbatim, as its line printed it after `; ` (set in game with
  * `DESCRIBE UNIT`, `rules/describe`). Absent when the line carries none (ah-q418s).
  */

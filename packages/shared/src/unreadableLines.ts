@@ -33,14 +33,17 @@ export function unreadableLineRange(entry: UnreadableLine): string {
 }
 
 /**
- * The red note under a lost hex, or under a unit whose line was cut short, or null when the row
- * cost nothing beyond itself.
+ * The note under a lost hex, under a unit whose line was cut short, or under a unit that lost only
+ * the end of its line, or null when the row cost nothing beyond itself.
  */
 export function unreadableCostNote(entry: UnreadableLine): string | null {
   if (entry.unitRead === "nothing")
     return "The unit is on the map, but nothing it holds could be read.";
   if (entry.unitRead === "partial")
     return "The unit is on the map, but part of what it holds could not be read.";
+  // Only the end of its line was lost (ah-lykp4): still listed, but nothing it holds is in doubt.
+  if (entry.unitRead === "complete")
+    return "The unit is on the map and everything it holds was read. Only the end of its line could not be.";
   if (!entry.lost) return null;
   const { furtherLines, units } = entry.lost;
   return (

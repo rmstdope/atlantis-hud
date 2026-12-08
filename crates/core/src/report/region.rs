@@ -380,7 +380,8 @@ pub(crate) fn unread(line: &LogicalLine, kind: UnreadableKind) -> UnreadableLine
     }
 }
 
-/// A unit whose line was cut short: it reaches the map, and it is listed anyway.
+/// A unit whose line was cut short, or whose line ended in a sentence nobody could read: it
+/// reaches the map, and it is listed anyway.
 ///
 /// Unlike every other row on this list, the record this one names *did* reach the map — which is
 /// why the panel's footer sentence now ends "except where a note says otherwise".
@@ -461,7 +462,7 @@ pub fn parse_region_block(
                         unreadable.push(unread(line, UnreadableKind::Unit));
                     }
                     Some(unit) => {
-                        if unit.read != UnitRead::Complete {
+                        if unit.read != UnitRead::Complete || unit.line_end_unread {
                             unreadable.push(unread_unit_on_map(line, unit.read));
                         }
                         region.units.push(unit);
@@ -524,7 +525,8 @@ mod tests {
     }
 
     /// `ah-qz8y5`: a sentence the parser does not know keeps the unit on the map with every skill,
-    /// and puts the line on the list so the player can see something was not read.
+    /// and puts the line on the list so the player can see something was not read. `ah-lykp4`: the
+    /// unit itself was read in full, and the list says so.
     #[test]
     fn a_unit_with_an_unknown_sentence_is_on_the_map_and_on_the_list() {
         let source = concat!(
@@ -540,9 +542,11 @@ mod tests {
 
         assert_eq!(region.units.len(), 1);
         assert_eq!(region.units[0].skills.len(), 2);
+        assert_eq!(region.units[0].read, UnitRead::Complete);
+        assert!(region.units[0].line_end_unread);
         assert_eq!(unreadable.len(), 1);
         assert_eq!(unreadable[0].kind, UnreadableKind::Unit);
-        assert_eq!(unreadable[0].unit_read, Some(UnitRead::Partial));
+        assert_eq!(unreadable[0].unit_read, Some(UnitRead::Complete));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { UnreadableLine } from "@atlantis/core-client";
-import { UnreadableCopyButton } from "./UnreadableLinesList";
+import { UnreadableCopyButton, UnreadableLinesList } from "./UnreadableLinesList";
 
 /**
  * The net under `ah-lyg6.4.1`'s extraction of `CopyButton`: this button's label, test id and
@@ -24,5 +24,31 @@ describe("UnreadableCopyButton", () => {
       'class="rounded border border-edge px-1.5 text-ink-dim hover:text-ink"'
     );
     expect(html).toContain(">Copy all</button>");
+  });
+});
+
+describe("UnreadableLinesList's note under a unit that reached the map (ah-lykp4)", () => {
+  const unit = (unitRead: UnreadableLine["unitRead"]): UnreadableLine => ({
+    kind: "unit",
+    lineStart: 2297,
+    lineEnd: 2300,
+    text: "* Sailors (11125), Borg (73). Favourite colour: blue.",
+    lost: null,
+    unitRead
+  });
+
+  it("draws the sentence for an unread end alone quietly, not in red", () => {
+    const html = renderToStaticMarkup(<UnreadableLinesList entries={[unit("complete")]} />);
+    expect(html).toContain(
+      '<p class="m-0 pl-2 text-ink-dim">The unit is on the map and everything it holds was read. Only the end of its line could not be.</p>'
+    );
+    expect(html).not.toContain("text-danger");
+  });
+
+  it("keeps a unit that lost part of what it holds in red", () => {
+    const html = renderToStaticMarkup(<UnreadableLinesList entries={[unit("partial")]} />);
+    expect(html).toContain(
+      '<p class="m-0 pl-2 text-danger">The unit is on the map, but part of what it holds could not be read.</p>'
+    );
   });
 });

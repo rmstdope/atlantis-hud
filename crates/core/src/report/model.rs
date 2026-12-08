@@ -279,6 +279,12 @@ pub struct ReportUnit {
     /// How much of this unit's line the parser read. See [`UnitRead`].
     #[serde(default)]
     pub read: UnitRead,
+    /// One or more sentences at the end of the unit's line could not be read, though everything it
+    /// holds was (ah-lykp4). Only ever `true` beside [`UnitRead::Complete`]: a unit that also lost
+    /// part of what it holds is `Partial` or `Nothing`, and that treatment wins. Absent when false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(test, ts(as = "Option<bool>", optional))]
+    pub line_end_unread: bool,
     /// The unit's description, verbatim, as its line printed it after `; ` (set in game with
     /// `DESCRIBE UNIT`, `rules/describe`). Absent when the line carries none (ah-q418s).
     //
@@ -375,6 +381,7 @@ impl Default for ReportUnit {
             movement: None,
             structure_id: None,
             read: UnitRead::Complete,
+            line_end_unread: false,
             description: None,
         }
     }
@@ -498,8 +505,9 @@ pub struct UnreadableLine {
     pub lost: Option<LostBlock>,
     /// For a `Unit` row whose unit still reached the map, how much of it was read.
     ///
-    /// `None` for every other row, and never `Some(UnitRead::Complete)` — a completely read unit is
-    /// not on this list at all.
+    /// `None` for every other row. `Some(UnitRead::Complete)` only for a unit whose holdings were
+    /// all read and only the end of its line was not (`ReportUnit::line_end_unread`, ah-lykp4); a
+    /// unit read in full is not on this list at all.
     #[serde(default)]
     pub unit_read: Option<UnitRead>,
 }
