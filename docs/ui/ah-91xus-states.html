@@ -1,0 +1,245 @@
+<!doctype html>
+<!--
+  The house frame of a detailed drawing (cb-buko; the agreed look is docs/ui/cb-buko-tabs.html and
+  cb-buko-states.html). scripts/ux-sheet fills the two marker lines below; nothing else writes here.
+  Every class starts with `ux-' and only `body' is styled by element, so what is drawn inside a tab
+  keeps the product's own look.
+-->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The states — In the row and a note · A partly armed taxer says how many of its men can tax</title>
+<style>
+  body{margin:0;padding:1px 8px;background:#f4f4f5}
+  .ux-page{max-width:980px;margin:14px auto 30px;background:#fff;border:1px solid #e4e4e7;border-radius:10px}
+  .ux-head,.ux-tabs,.ux-intro{font-family:system-ui,-apple-system,sans-serif;line-height:normal;text-align:left;color:#18181b}
+  .ux-head{padding:14px 16px 0}
+  .ux-work{font-size:12px;color:#71717a;text-transform:uppercase;letter-spacing:.04em}
+  .ux-heading{margin:2px 0 10px;font-size:19px}
+  .ux-tabrow{position:relative}
+  .ux-tabrow::before,.ux-tabrow::after{content:"";position:absolute;top:0;bottom:1px;width:44px;pointer-events:none;opacity:0}
+  .ux-tabrow::before{left:0;background:linear-gradient(to left,rgba(255,255,255,0),#fff)}
+  .ux-tabrow::after{right:0;background:linear-gradient(to right,rgba(255,255,255,0),#fff)}
+  .ux-tabrow.ux-more-left::before,.ux-tabrow.ux-more-right::after{opacity:1}
+  .ux-tabs{display:flex;gap:4px;border-bottom:1px solid #e4e4e7;padding:0 16px;overflow-x:auto}
+  .ux-tab{flex:none;border:0;border-radius:0;background:none;margin:0;font:inherit;font-size:14px;padding:8px 12px;color:#52525b;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+  .ux-tab[aria-selected="true"]{color:#18181b;border-bottom-color:#7c3aed;font-weight:600}
+  .ux-tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 7px;margin-left:6px;font-weight:600}
+  .ux-rec{background:#ede9fe;color:#5b21b6}
+  .ux-agreed{background:#dcfce7;color:#166534}
+  .ux-panel[hidden]{display:none!important}
+  .ux-intro{padding:12px 16px 4px}
+  .ux-name{margin:0;font-size:16px}
+  .ux-cost{margin:3px 0 0;font-size:13px;color:#52525b}
+  .ux-why{margin:3px 0 0;font-size:13px;color:#5b21b6}
+  .ux-draw{padding:12px 16px 16px}
+</style></head><body>
+
+<style>
+.pp { font-family:'Helvetica Neue',Arial,sans-serif; background:#1c232e; color:#dbe3ec; border:1px solid #26303d; border-radius:5px; padding:10px 12px; max-width:440px; box-shadow:0 8px 26px rgba(0,0,0,.45); }
+.pp .sect { color:#d9a441; font-size:10.5px; letter-spacing:1.2px; text-transform:uppercase; margin-bottom:6px; }
+.pp .unit { color:#a3b0c0; font-size:12px; margin-bottom:8px; }
+.pp .row { display:grid; grid-template-columns:auto 1fr auto; gap:10px; font-size:12.5px; color:#a3b0c0; padding:2px 0; align-items:baseline; }
+.pp .row .lab { color:#dbe3ec; }
+.pp .row .why { color:#8a97a8; font-style:italic; }
+.pp .row .v { font-family:'SF Mono',Menlo,Consolas,monospace; color:#dbe3ec; font-size:12px; text-align:right; }
+.pp .row.total { border-top:1px solid #26303d; margin-top:5px; padding-top:5px; }
+.pp .note { color:#8a97a8; font-size:11.5px; margin-top:8px; line-height:1.5; font-style:italic; }
+.pp .new { background:rgba(74,159,216,.16); outline:1px dashed #4a9fd8; border-radius:3px; padding:0 3px; color:#dbe3ec; font-style:normal; }
+.cap { color:#a3b0c0; font-size:13px; margin:12px 0 0; max-width:60ch; }
+</style>
+<div class="ux-page">
+<header class="ux-head">
+<div class="ux-work">A partly armed taxer says how many of its men can tax</div>
+<h1 class="ux-heading">The states — In the row and a note</h1>
+</header>
+<div class="ux-tabrow"><div class="ux-tabs" role="tablist">
+<button type="button" class="ux-tab" role="tab" data-ux-tab="1" id="ux-tab-1" aria-controls="ux-panel-1" aria-selected="true" tabindex="0">Set to tax every turn</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="2" id="ux-tab-2" aria-controls="ux-panel-2" aria-selected="false" tabindex="-1">Taxing by order</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="3" id="ux-tab-3" aria-controls="ux-panel-3" aria-selected="false" tabindex="-1">One man</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="4" id="ux-tab-4" aria-controls="ux-panel-4" aria-selected="false" tabindex="-1">Region&#39;s tax runs short</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="5" id="ux-tab-5" aria-controls="ux-panel-5" aria-selected="false" tabindex="-1">Month can&#39;t be added up</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="6" id="ux-tab-6" aria-controls="ux-panel-6" aria-selected="false" tabindex="-1">Every man can tax</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="7" id="ux-tab-7" aria-controls="ux-panel-7" aria-selected="false" tabindex="-1">Not known</button>
+<button type="button" class="ux-tab" role="tab" data-ux-tab="8" id="ux-tab-8" aria-controls="ux-panel-8" aria-selected="false" tabindex="-1">No man can tax</button>
+</div></div>
+<section class="ux-panel" role="tabpanel" id="ux-panel-1" aria-labelledby="ux-tab-1">
+<div class="ux-intro">
+<h2 class="ux-name">Set to tax every turn</h2>
+<p class="ux-cost">City Guards after GIVE 13610 ALL SWOR. The new words follow the existing ones in the row.</p>
+</div>
+<div class="ux-draw">
+<div class="pp">
+  <div class="sect">Silver</div>
+  <div class="unit">City Guards (13303) &middot; 445 men</div>
+  <div class="row"><span class="lab">now</span><span class="why"></span><span class="v">2,500</span></div>
+  <div class="row"><span class="lab">taxed</span><span class="why">set to tax every turn, <span class="new">28 of 445 men can tax</span></span><span class="v">+1400</span></div>
+  <div class="row"><span class="lab">upkeep</span><span class="why"></span><span class="v">&minus;4450</span></div>
+  <div class="row total"><span class="lab">at month end</span><span class="why"></span><span class="v">?</span></div>
+  <div class="note"><span class="new">Only 28 of its 445 men can tax: it has no Combat skill and only 28 weapons or mounts its men can use.</span></div>
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-2" aria-labelledby="ux-tab-2" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Taxing by order</h2>
+<p class="ux-cost">A TAX order this turn rather than the every-turn setting: the row carries only the count.</p>
+</div>
+<div class="ux-draw">
+<div class="pp">
+  <div class="sect">Silver</div>
+  <div class="unit">City Guards (13303) &middot; 445 men</div>
+  <div class="row"><span class="lab">now</span><span class="why"></span><span class="v">2,500</span></div>
+  <div class="row"><span class="lab">taxed</span><span class="why"><span class="new">28 of 445 men can tax</span></span><span class="v">+1400</span></div>
+  <div class="row"><span class="lab">upkeep</span><span class="why"></span><span class="v">&minus;4450</span></div>
+  <div class="row total"><span class="lab">at month end</span><span class="why"></span><span class="v">?</span></div>
+  <div class="note"><span class="new">Only 28 of its 445 men can tax: it has no Combat skill and only 28 weapons or mounts its men can use.</span></div>
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-3" aria-labelledby="ux-tab-3" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">One man</h2>
+<p class="ux-cost">Singular wording.</p>
+</div>
+<div class="ux-draw">
+<div class="pp">
+  <div class="sect">Silver</div>
+  <div class="unit">City Guards (13303) &middot; 445 men</div>
+  <div class="row"><span class="lab">now</span><span class="why"></span><span class="v">2,500</span></div>
+  <div class="row"><span class="lab">taxed</span><span class="why">set to tax every turn, <span class="new">1 of 445 men can tax</span></span><span class="v">+50</span></div>
+  <div class="row"><span class="lab">upkeep</span><span class="why"></span><span class="v">&minus;4450</span></div>
+  <div class="row total"><span class="lab">at month end</span><span class="why"></span><span class="v">?</span></div>
+  <div class="note"><span class="new">Only 1 of its 445 men can tax: it has no Combat skill and only 1 weapon or mount its men can use.</span></div>
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-4" aria-labelledby="ux-tab-4" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Region&#39;s tax runs short</h2>
+<p class="ux-cost">More taxers than the region can pay: the money is split, so +900 is less than 28 &amp;times; 50. The count is still true and is still shown; nothing new about the split.</p>
+</div>
+<div class="ux-draw">
+<div class="pp">
+  <div class="sect">Silver</div>
+  <div class="unit">City Guards (13303) &middot; 445 men</div>
+  <div class="row"><span class="lab">now</span><span class="why"></span><span class="v">2,500</span></div>
+  <div class="row"><span class="lab">taxed</span><span class="why">set to tax every turn, <span class="new">28 of 445 men can tax</span></span><span class="v">+900</span></div>
+  <div class="row"><span class="lab">upkeep</span><span class="why"></span><span class="v">&minus;4450</span></div>
+  <div class="row total"><span class="lab">at month end</span><span class="why"></span><span class="v">?</span></div>
+  <div class="note"><span class="new">Only 28 of its 445 men can tax: it has no Combat skill and only 28 weapons or mounts its men can use.</span></div>
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-5" aria-labelledby="ux-tab-5" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Month can&#39;t be added up</h2>
+<p class="ux-cost">When the month is in doubt the breakdown has no rows; the sentence stays on its own, like the other explanations.</p>
+</div>
+<div class="ux-draw">
+<div class="pp">
+  <div class="sect">Silver</div>
+  <div class="unit">City Guards (13303) &middot; 445 men</div>
+  <div class="row"><span class="lab">now</span><span class="why"></span><span class="v">2,500</span></div>
+  
+  <div class="row"><span class="lab">upkeep</span><span class="why"></span><span class="v">&minus;4450</span></div>
+  <div class="row total"><span class="lab">at month end</span><span class="why"></span><span class="v">?</span></div>
+  <div class="note"><span class="note" style="display:block">The month can't be added up: …</span><span class="new">Only 28 of its 445 men can tax: it has no Combat skill and only 28 weapons or mounts its men can use.</span></div>
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-6" aria-labelledby="ux-tab-6" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Every man can tax</h2>
+<p class="ux-cost">Combat skill, or a weapon or mount for every man: nothing new is shown. Today&#39;s breakdown, unchanged.</p>
+</div>
+<div class="ux-draw">
+<div class="pp">
+  <div class="sect">Silver</div>
+  <div class="unit">City Guards (13303) &middot; 445 men</div>
+  <div class="row"><span class="lab">now</span><span class="why"></span><span class="v">2,500</span></div>
+  <div class="row"><span class="lab">taxed</span><span class="why">set to tax every turn</span><span class="v">+22250</span></div>
+  <div class="row"><span class="lab">upkeep</span><span class="why"></span><span class="v">&minus;4450</span></div>
+  <div class="row total"><span class="lab">at month end</span><span class="why"></span><span class="v">?</span></div>
+  
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-7" aria-labelledby="ux-tab-7" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">Not known</h2>
+<p class="ux-cost">When it can&#39;t be told how many men can tax (the unit&#39;s skills or items aren&#39;t in the report), every man is counted as today, and nothing new is shown.</p>
+</div>
+<div class="ux-draw">
+<div class="pp">
+  <div class="sect">Silver</div>
+  <div class="unit">Foreign Watch (2201) &middot; 445 men</div>
+  <div class="row"><span class="lab">now</span><span class="why"></span><span class="v">2,500</span></div>
+  <div class="row"><span class="lab">taxed</span><span class="why">set to tax every turn</span><span class="v">+22250</span></div>
+  <div class="row"><span class="lab">upkeep</span><span class="why"></span><span class="v">&minus;4450</span></div>
+  <div class="row total"><span class="lab">at month end</span><span class="why"></span><span class="v">?</span></div>
+  
+</div>
+</div>
+</section>
+<section class="ux-panel" role="tabpanel" id="ux-panel-8" aria-labelledby="ux-tab-8" hidden>
+<div class="ux-intro">
+<h2 class="ux-name">No man can tax</h2>
+<p class="ux-cost">Unchanged: no taxed row, and the existing warning that the unit has no men ready to tax.</p>
+</div>
+<div class="ux-draw">
+<div class="pp">
+  <div class="sect">Silver</div>
+  <div class="unit">City Guards (13303) &middot; 445 men</div>
+  <div class="row"><span class="lab">now</span><span class="why"></span><span class="v">2,500</span></div>
+  
+  <div class="row"><span class="lab">upkeep</span><span class="why"></span><span class="v">&minus;4450</span></div>
+  <div class="row total"><span class="lab">at month end</span><span class="why"></span><span class="v">?</span></div>
+  
+</div>
+</div>
+</section>
+</div>
+<script>
+// Tabs: one panel on screen, the left and right arrow keys move between them, nothing persists.
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ux-tabs > .ux-tab'));
+  if (!tabs.length) return;
+  var row = tabs[0].parentNode, wrap = row.parentNode;
+  function selected(){ return tabs.findIndex(function(t){ return t.getAttribute('aria-selected') === 'true'; }); }
+  // A faded edge on whichever side has tabs out of view.
+  function fade(){
+    wrap.classList.toggle('ux-more-left', row.scrollLeft > 1);
+    wrap.classList.toggle('ux-more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  }
+  // Scrolls the row alone: scrollIntoView would move the page too.
+  function reveal(tab){
+    var t = tab.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (t.left < r.left) row.scrollLeft -= r.left - t.left + 16;
+    else if (t.right > r.right) row.scrollLeft += t.right - r.right + 16;
+    fade();
+  }
+  function select(i){
+    tabs.forEach(function(t, n){
+      t.setAttribute('aria-selected', n === i ? 'true' : 'false');
+      t.tabIndex = n === i ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = n !== i;
+    });
+    reveal(tabs[i]);
+  }
+  tabs.forEach(function(t, i){ t.addEventListener('click', function(){ select(i); }); });
+  document.addEventListener('keydown', function(e){
+    var step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    // A control a drawing carries (a field, a button, a slider) keeps its own arrows.
+    if (e.target.closest && e.target.closest('.ux-draw')) return;
+    e.preventDefault();
+    var focused = tabs.indexOf(document.activeElement) >= 0;
+    var i = (selected() + step + tabs.length) % tabs.length;
+    select(i);
+    if (focused) tabs[i].focus({preventScroll: true});
+  });
+  row.addEventListener('scroll', fade);
+  window.addEventListener('resize', fade);
+  window.addEventListener('load', function(){ reveal(tabs[selected()]); });
+  reveal(tabs[selected()]);
+})();
+</script></body></html>
