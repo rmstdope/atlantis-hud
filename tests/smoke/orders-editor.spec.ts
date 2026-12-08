@@ -638,6 +638,31 @@ test("with Order OCD on, Enter at the end of an untouched order tidies the whole
   await expectOrders(page, /^@claim 50\n@study obse\n?$/);
 });
 
+/**
+ * ah-m5ee3: Space at the end of an untouched order shouted only its last word, as Enter did before
+ * ah-el6jv - `@study obse` became `@study OBSE `. Space tidies every keyword before the caret, as
+ * Enter does, so the line is never left half shouted.
+ */
+test("with Order OCD on, Space at the end of an untouched order tidies every keyword before it", async ({
+  page
+}) => {
+  await loadReport(page, "Untouched Space smoke");
+  await enableOrderOcd(page);
+  await vocabularyHasArrived(page);
+  await selectHex(page, "1:7,53");
+  await selectUnit(page, OWN_UNIT);
+  await expectOrders(page, /^@claim 50\n@study obse\n?$/);
+
+  await ordersInput(page).locator(".cm-line").first().click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Space");
+
+  await expectOrders(page, /^@claim 50\n@STUDY OBSE \n?$/);
+  // One press hands the line back as it was: the tidy and the space are one step.
+  await ordersInput(page).press("ControlOrMeta+z");
+  await expectOrders(page, /^@claim 50\n@study obse\n?$/);
+});
+
 test("orders written before the setting was on are left as written when opened after a reload", async ({
   page
 }) => {

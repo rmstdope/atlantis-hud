@@ -212,13 +212,13 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
         latest.current.orders.lineDepths(`${state.doc.sliceString(0, from)}\n`).at(-1) ?? 0;
       const insert = `\n${" ".repeat(depth)}`;
       // A keymap binding dispatches its own transaction, so the editor's `inputHandler` -
-      // which shouts the word a space or newline has just finished - never sees this
+      // which shouts the keywords a space or newline has just ended - never sees this
       // newline. Enter ends the line, so it shouts every keyword the line keeps, not only the
       // word before the caret: an untouched template order otherwise came out half shouted,
       // `@study OBSE` (ah-el6jv). In the same transaction, so one Ctrl+Z still hands the line
       // back as it was.
       const line = state.doc.lineAt(from);
-      const shouted = latest.current.orders.keywordsEndedByEnter(
+      const shouted = latest.current.orders.keywordsBeforeCaret(
         line.text,
         from - line.from,
         latest.current.vocabulary
@@ -289,14 +289,10 @@ export const OrdersEditor = forwardRef<OrdersEditorHandle, OrdersEditorProps>(fu
             const line = editor.state.doc.lineAt(from);
             const at = from - line.from;
             const { vocabulary } = latest.current;
-            // A newline ends the line, so it shouts every keyword the line keeps, as Enter does
-            // (`orderEnter`, ah-el6jv); a space ends only the word before it.
-            const found =
-              inserted === "\n"
-                ? latest.current.orders.keywordsEndedByEnter(line.text, at, vocabulary)
-                : [latest.current.orders.keywordJustFinished(line.text, at, vocabulary)].flatMap(
-                    (word) => (word ? [{ from: word.from, to: word.to, insert: word.upper }] : [])
-                  );
+            // A space or newline shouts every keyword before the caret, as Enter does
+            // (`orderEnter`, ah-el6jv): shouting only the word before it left an untouched
+            // template order half shouted, `@study OBSE ` (ah-m5ee3).
+            const found = latest.current.orders.keywordsBeforeCaret(line.text, at, vocabulary);
             if (found.length === 0) {
               return false;
             }

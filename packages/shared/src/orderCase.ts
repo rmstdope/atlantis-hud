@@ -210,40 +210,18 @@ export function uppercaseKeywords(
 }
 
 /**
- * The word that has just been finished at `at`, when it is a keyword worth uppercasing.
- * `null` when there is none, when it is not a keyword, or when `at` is inside a quote or a comment.
- */
-export function keywordJustFinished(
-  line: string,
-  at: number,
-  vocabulary: Vocabulary,
-  syntax: OrderCommentSyntax
-): { from: number; to: number; upper: string } | null {
-  // `at` may sit past the word's own end when the player typed trailing punctuation - `move n,`
-  // then a space - which `bareWords` strips from the span. Anything between the two must be that
-  // punctuation and nothing else, so `move n, ` still shouts and `move n x ` does not.
-  const word = caseableWords(line, syntax).find(
-    (candidate) =>
-      candidate.to <= at && /^[,.]*$/.test(line.slice(candidate.to, at))
-  );
-  if (!word) return null;
-  if (!isKeyword(word.text, vocabulary)) return null;
-  const upper = word.text.toUpperCase();
-  if (upper === word.text) return null;
-  return { from: word.from, to: word.to, upper };
-}
-
-/**
- * The keywords Enter re-cases as it ends a line at `at` (ah-el6jv), in line offsets: every keyword
- * of the line that lies wholly before the caret and is not yet upper case.
+ * The keywords a space or Enter re-cases at `at`, in line offsets: every keyword of the line that
+ * lies wholly before the caret and is not yet upper case.
  *
- * The whole of what the line keeps, rather than only the word just finished: Enter at the end of
- * a template order nobody typed - `@study obse` - otherwise shouted its last word alone and left
- * `@study OBSE`. A line typed under the setting has every earlier keyword shouted already, so for
- * it this is the word just finished, as before. What follows the caret moves to the new line and
- * is left for its own Enter; a word the caret splits is not wholly before it, so it is not touched.
+ * The whole of what lies before the caret, rather than only the word just finished: at the end of
+ * a template order nobody typed - `@study obse` - Enter (ah-el6jv) and then Space (ah-m5ee3) each
+ * shouted its last word alone and left `@study OBSE`. A line typed under the setting has every
+ * earlier keyword shouted already, so for it this is the word just finished, as before. What
+ * follows the caret is left for a later space or Enter; a word the caret splits is not wholly
+ * before it, so it is not touched. Trailing punctuation the player typed - `move n,` - sits
+ * outside the word's span, so the word before it still counts as finished.
  */
-export function keywordsEndedByEnter(
+export function keywordsBeforeCaret(
   line: string,
   at: number,
   vocabulary: Vocabulary,
