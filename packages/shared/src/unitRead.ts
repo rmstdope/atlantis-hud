@@ -46,6 +46,19 @@ export function unreadBannerText(unit: ReportUnit): string | null {
 }
 
 /**
+ * The quiet note for a unit whose holdings were all read and only the end of its line was not
+ * (ah-lykp4), or null for every other unit.
+ *
+ * Only beside `complete`: a unit that also lost part of what it holds is the amber banner's, and
+ * the loss is what it is shown as. One sentence however many were unread - no count, by agreement.
+ */
+export function lineEndUnreadNote(unit: ReportUnit): string | null {
+  return unit.read === "complete" && unit.lineEndUnread === true
+    ? "The end of this unit's line in the turn report could not be read. Everything it holds was read."
+    : null;
+}
+
+/**
  * A lower bound on what an unread unit is carrying, from the items that *were* read.
  *
  * Null when the catalogue has not loaded, when nothing was read, or when the floor works out at 0 -

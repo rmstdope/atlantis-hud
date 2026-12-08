@@ -4,7 +4,7 @@ import { originalTooltip } from "../unitPreview";
 import { unitDescriptionLine } from "../unitDescription";
 import { withoutSilver } from "../silverTag";
 import { describeMen } from "../unitComposition";
-import { NOT_KNOWN, unreadBannerText, weightFloor } from "../unitRead";
+import { lineEndUnreadNote, NOT_KNOWN, unreadBannerText, weightFloor } from "../unitRead";
 import { CollapsiblePanel } from "./CollapsiblePanel";
 import { skillEntryId, type GameDataIndex } from "../gameData";
 import { highestMagicSkill, type MagicTree } from "../magicTree";
@@ -19,6 +19,7 @@ import {
   Field,
   GameDataItemName,
   GameDataLink,
+  QuietNote,
   Row,
   Section,
   StaleBanner,
@@ -97,6 +98,8 @@ export function UnitPanelBody({
   // The unread banner's sentence, or null for a unit the report carried whole. After the guard
   // above, never beside `stale`: that reads a different object.
   const unread = unreadBannerText(unit);
+  // Null beside a banner: the core marks an unread end only on a unit whose holdings were all read.
+  const quietNote = lineEndUnreadNote(unit);
   // Null for a read unit too - nothing reads it there. The floor is the *last* answer for weight: a
   // unit whose `Weight:` line was read keeps the game's own figure, whichever arm draws it, because
   // a floor derived from items would be a smaller and so a wrong number.
@@ -121,6 +124,7 @@ export function UnitPanelBody({
     <>
       {/* Above the stale banner: "these are not figures at all" outranks "these figures are old". */}
       {unread === null ? null : <UnreadBanner text={unread} />}
+      {quietNote === null ? null : <QuietNote text={quietNote} />}
       {stale && hex.lastSeenTurn !== null ? (
         <StaleBanner lastSeenTurn={hex.lastSeenTurn} ageInTurns={hex.ageInTurns ?? 0} />
       ) : null}

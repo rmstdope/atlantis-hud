@@ -46,7 +46,13 @@ export function UnreadableLinesList({ entries }: { entries: readonly UnreadableL
               >
                 {entry.text}
               </pre>
-              {cost ? <p className="m-0 pl-2 text-danger">{cost}</p> : null}
+              {cost ? (
+                // A unit that lost only the end of its line lost nothing it holds (ah-lykp4): its
+                // sentence is quiet, where every other note here reports a real loss in red.
+                <p className={`m-0 pl-2 ${entry.unitRead === "complete" ? "text-ink-dim" : "text-danger"}`}>
+                  {cost}
+                </p>
+              ) : null}
             </div>
           </li>
         );

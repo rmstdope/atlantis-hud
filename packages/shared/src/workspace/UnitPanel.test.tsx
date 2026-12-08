@@ -457,7 +457,37 @@ describe("a unit whose line the report did not fully carry", () => {
     const markup = renderToStaticMarkup(<UnitPanel unit={UNIT} hex={HEX} />);
 
     expect(markup).not.toContain('data-testid="unit-unread-banner"');
+    expect(markup).not.toContain('data-testid="unit-quiet-note"');
     expect(markup).not.toContain("not known");
+  });
+
+  it("notes quietly a unit whose only unread part is the end of its line (ah-lykp4)", () => {
+    const markup = renderToStaticMarkup(
+      <UnitPanel unit={{ ...UNIT, lineEndUnread: true }} hex={HEX} />
+    );
+
+    expect(markup).toContain('data-testid="unit-quiet-note"');
+    expect(markup).toContain(
+      "The end of this unit&#x27;s line in the turn report could not be read. Everything it holds was read."
+    );
+    expect(markup).not.toContain('data-testid="unit-unread-banner"');
+    expect(markup).not.toContain("not known");
+    // Every figure exactly as for the same unit read in full: the note is the only difference.
+    expect(markup.replace(/<p data-testid="unit-quiet-note"[^>]*>[^<]*<\/p>/, "")).toBe(
+      renderToStaticMarkup(<UnitPanel unit={UNIT} hex={HEX} />)
+    );
+  });
+
+  it("keeps the amber banner, and no quiet note, for a part-read unit", () => {
+    const markup = renderToStaticMarkup(
+      <UnitPanel
+        unit={aReportUnit({ read: "partial", lineEndUnread: true, weight: null, capacity: null, movement: null })}
+        hex={HEX}
+      />
+    );
+
+    expect(markup).toContain("Part of this unit was not read.");
+    expect(markup).not.toContain('data-testid="unit-quiet-note"');
   });
 });
 
