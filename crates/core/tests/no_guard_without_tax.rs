@@ -79,3 +79,26 @@ fn a_unit_that_can_tax_still_previews_on_guard() {
     let scout = previewed(SCOUT, "GUARD 1");
     assert!(scout.on_guard, "{:?}", scout.flags);
 }
+
+/// A unit that can tax keeps its guard on the row it leaves when it marches: the refusal is looked
+/// up by the unit's own region and number, so a mover that may guard is not caught by it. South of
+/// forest (36,0) lies mountain (36,2), the way Lone Rider came (`neworigins-3.0.0-g3-f42-t42.rep:402`).
+#[test]
+fn a_unit_that_can_tax_keeps_its_guard_as_it_marches() {
+    let response = atlantis_hud_core::orders::effects::preview_orders_for_remembered_report(
+        &mut atlantis_hud_core::cache::ReportCache::new(),
+        atlantis_hud_fixtures::RULESET_JSON,
+        atlantis_hud_fixtures::G3_F42_T42.text,
+        "[]",
+        &orders(SCOUT, "GUARD 1\nMOVE S"),
+    )
+    .expect("the ruleset loads");
+    let rows: Vec<_> = response
+        .regions
+        .iter()
+        .flat_map(|region| region.units.iter())
+        .filter(|row| row.unit.unit_id == SCOUT)
+        .collect();
+    assert!(rows.len() >= 2, "a departing and an arriving row: {rows:?}");
+    assert!(rows.iter().all(|row| row.unit.on_guard), "{rows:?}");
+}
