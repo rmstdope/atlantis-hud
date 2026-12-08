@@ -179,3 +179,38 @@ fn a_guard_that_keeps_its_weapons_keeps_its_guard() {
         "{findings:#?}"
     );
 }
+
+/// City Guards is the only guard in its hex, so losing its guard leaves the hex unguarded next
+/// month: the hex says so once, as `guard-dropped`, and not also as `hex-unguarded` - one hex, one
+/// guard problem.
+#[test]
+fn a_hex_whose_only_guard_gives_its_weapons_away_is_warned_its_guard_is_dropped() {
+    use atlantis_hud_core::orders::semantics::{codes, review_turn, CheckOptions};
+    let ruleset = crate::common::ruleset();
+    let mut parsed =
+        atlantis_hud_core::report::parse_report_full(atlantis_hud_fixtures::G3_F42_T42.text);
+    atlantis_hud_core::report::classify_units(&mut parsed, &ruleset);
+    let region_id = parsed
+        .regions
+        .iter()
+        .find(|region| region.units.iter().any(|unit| unit.unit_id == CITY_GUARDS))
+        .map(|region| region.region_id.clone())
+        .expect("City Guards stands in a hex");
+    let options = CheckOptions {
+        disabled: Default::default(),
+        ..CheckOptions::default()
+    };
+    let in_hex: Vec<_> = review_turn(
+        &parsed,
+        &orders(CITY_GUARDS, GIVES_ITS_WEAPONS_AWAY),
+        Some(&ruleset),
+        options,
+    )
+    .findings
+    .into_iter()
+    .filter(|finding| finding.region_id == region_id && finding.unit_id.is_none())
+    .map(|finding| finding.code)
+    .collect();
+    assert!(in_hex.contains(&codes::GUARD_DROPPED), "{in_hex:?}");
+    assert!(!in_hex.contains(&codes::HEX_UNGUARDED), "{in_hex:?}");
+}
