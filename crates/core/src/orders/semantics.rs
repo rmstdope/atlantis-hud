@@ -8903,6 +8903,9 @@ pub(crate) fn item_effects(
             if in_staying_fleet(hex, ordered) {
                 result.entry(key.clone()).or_default().fleet_stays = true;
             }
+            if guard_refused_for_want_of_tax(hex, ordered, ruleset) {
+                result.entry(key.clone()).or_default().guard_refused = true;
+            }
             let Some(foods) = eaten.remove(&key) else {
                 continue;
             };
@@ -9149,6 +9152,10 @@ pub(crate) struct UnitItemEffects {
     /// overloaded or short of sailors ([`Hex::staying_fleets`], `ah-zbtx`), so the preview and the
     /// map keep it at home as the `fleet-overloaded` and `fleet-undercrewed` warnings say.
     pub fleet_stays: bool,
+    /// Whether this unit's `GUARD 1` is one the game refuses because it cannot tax
+    /// ([`guard_refused_for_want_of_tax`], `ah-pf4xo`), so the preview does not show it on guard
+    /// where the `guard-without-tax-ability` refusal says it will not be.
+    pub guard_refused: bool,
 }
 
 /// What each unit in a hex holds once its whole month has run, in `hex.units` order.
@@ -23069,6 +23076,34 @@ fn item_name(tag: &str, hex: &Hex<'_>, ruleset: Option<&Ruleset>) -> String {
 
 // --- who is left guarding ----------------------------------------------------------------------
 
+/// How ready to tax a unit is when the game judges its `GUARD 1`: `Game::DoGuard1Orders`
+/// (`../Atlantis/runorders.cpp`) clears the guard of a unit that fails `Taxers(1)` ("Must be combat
+/// ready to be on guard."; `rules/economy_taxingpillaging`: "Only units which are able to tax may
+/// be on guard."). The one reading behind both the `guard-without-tax-ability` refusal and the
+/// preview's guard flag ([`UnitItemEffects::guard_refused`]), so the two cannot disagree
+/// (`ah-pf4xo`). `None` when readiness cannot be judged.
+fn guard_readiness(
+    hex: &Hex<'_>,
+    ordered: &Ordered<'_>,
+    ruleset: Option<&Ruleset>,
+) -> Option<super::silver::Readiness> {
+    readiness(
+        &unit_facts(hex, ordered, &Receipts::default(), None, ruleset),
+        ruleset,
+    )
+}
+
+/// Whether the unit's last guard order is a `GUARD 1` the game refuses because the unit cannot tax
+/// ([`guard_readiness`]). An unjudgeable readiness refuses nothing, as the check warns of nothing.
+fn guard_refused_for_want_of_tax(
+    hex: &Hex<'_>,
+    ordered: &Ordered<'_>,
+    ruleset: Option<&Ruleset>,
+) -> bool {
+    matches!(ordered.final_guard_order(), Some((_, true)))
+        && guard_readiness(hex, ordered, ruleset).is_some_and(|read| read.ready <= 0)
+}
+
 fn check_guard(
     hex: &Hex<'_>,
     ruleset: Option<&Ruleset>,
@@ -23095,14 +23130,13 @@ fn check_guard(
         return;
     }
     let guarded_now = hex.units.iter().any(|ordered| ordered.unit.on_guard);
-    let nothing = Receipts::default();
     let mut eligibility = Vec::with_capacity(hex.units.len());
     for ordered in &hex.units {
         let Some((placed, true)) = ordered.final_guard_order() else {
             eligibility.push(None);
             continue;
         };
-        let read = readiness(&unit_facts(hex, ordered, &nothing, None, ruleset), ruleset);
+        let read = guard_readiness(hex, ordered, ruleset);
         let eligible = read.as_ref().map(|read| read.ready > 0);
         if eligible == Some(false) && options.emits(codes::GUARD_WITHOUT_TAX_ABILITY) {
             let because = read

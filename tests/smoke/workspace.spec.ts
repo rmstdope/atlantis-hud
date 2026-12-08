@@ -5547,7 +5547,7 @@ test("a road and the route over it keep their proportion to the hex at every zoo
  * Issue #81: the units table and the unit panel show the coming month as the player types orders.
  *
  * A renamed unit's row carries the new name styled as predicted, with the report's name in the
- * cell's hover text; GUARD raises the badge; a MOVE dims the row and says where the unit is bound.
+ * cell's hover text; a GUARD the game refuses raises no badge; a MOVE dims the row and says where the unit is bound.
  * All of it follows the editor on the same debounce as validation, so typing is all it takes.
  */
 test("orders change the units table to show the coming month", async ({ page }) => {
@@ -5568,7 +5568,10 @@ test("orders change the units table to show the coming month", async ({ page }) 
 
   await expect(row).toContainText("Nine of Eight");
   await expect(row.locator('td[data-column="name"]')).toContainText("was: Seven of Eight");
-  await expect(row).toContainText("on guard");
+  // Seven of Eight cannot tax (no combat skill, weapon or damaging spell), so the game refuses
+  // his GUARD 1 (`Game::DoGuard1Orders`; rules/economy_taxingpillaging: "Only units which are
+  // able to tax may be on guard.") and the row raises no badge for it (ah-pf4xo).
+  await expect(row).not.toContainText("on guard");
 
   // AVOID is a flag the table has no column for; the unit panel's flag list shows the coming
   // month instead - the report's "avoiding" gone, the rest still standing.

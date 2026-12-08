@@ -201,7 +201,10 @@ fn a_real_unit_renamed_guarded_and_marched_previews_in_both_hexes() {
     assert_eq!(departing.status, UnitPreviewStatus::Departing);
     assert_eq!(departing.departing_to.as_deref(), Some("1:7,51"));
     assert_eq!(departing.unit.name, "Nine of Eight");
-    assert!(departing.unit.on_guard);
+    // He cannot tax (no combat skill, weapon or damaging spell), so `Game::DoGuard1Orders`
+    // refuses the GUARD 1 (rules/economy_taxingpillaging: "Only units which are able to tax may be
+    // on guard.") and the preview shows no guard (`ah-pf4xo`).
+    assert!(!departing.unit.on_guard);
     assert!(
         departing
             .changes

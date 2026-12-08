@@ -99,6 +99,7 @@ mod move_into_a_wall;
 mod move_into_water;
 mod new_students;
 mod no_guard_at_sea;
+mod no_guard_without_tax;
 mod numbered_production;
 mod orders_preview;
 mod parse_real_reports;
