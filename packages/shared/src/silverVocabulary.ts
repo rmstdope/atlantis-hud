@@ -1133,6 +1133,32 @@ export const SILVER_NOTES: readonly SilverNote[] = [
       countUpkeep: true
     })
   },
+  // Why a taxer's figure is far below headcount x 50: `rules/economy_taxingpillaging` - "A unit may
+  // TAX if it has Combat skill of at least level 1, has a weapon and the appropriate skill to use
+  // it, has a mount and sufficient skill to ride it in combat ..." (`ah-91xus`). No `restatedBy`:
+  // the taxed row carries only the count, and the reason is said here whether or not it is drawn.
+  // `taxReady` is only ever set where some but not all men can tax, and a mage whose spell makes
+  // every man a taxer never reaches it, so "no Combat skill" always holds.
+  {
+    id: "tax-ready-men",
+    when: ({ silver }) => silver.taxReady !== null,
+    say: ({ silver }) => {
+      const { ready, men } = silver.taxReady ?? { ready: 0, men: 0 };
+      const goods = ready === 1 ? "weapon or mount" : "weapons or mounts";
+      return `Only ${ready} of its ${men} men can tax: it has no Combat skill and only ${ready} ${goods} its men can use.`;
+    },
+    example: () => ({
+      unit: aReportUnit(),
+      silver: aUnitSilver({
+        taxesByFlag: true,
+        taxReady: { ready: 28, men: 445 },
+        income: 1400,
+        atMonthEnd: 1400
+      }),
+      warned: false,
+      countUpkeep: true
+    })
+  },
   // Money the unit's own `TAKE` orders pull in, and the first of the three transfer notes: money
   // in before money out, and a taking is the unit's own order so it leads (`ah-awcm`).
   {
