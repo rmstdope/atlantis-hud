@@ -102,3 +102,80 @@ fn a_unit_that_can_tax_keeps_its_guard_as_it_marches() {
     assert!(rows.len() >= 2, "a departing and an arriving row: {rows:?}");
     assert!(rows.iter().all(|row| row.unit.on_guard), "{rows:?}");
 }
+
+// --- a guard already held, lost for want of tax (`ah-xfepw`) -----------------------------------
+
+/// City Guards (13303) of The Disinherited Knights is on guard with no skills; it taxes only by
+/// its 592 swords, 13 mithril swords and 2 admantium swords (`neworigins-3.0.0-g3-f42-t42.rep:1425`;
+/// `data/MSWO`: "No skill is needed to wield this weapon.").
+const CITY_GUARDS: &str = "13303";
+
+/// Every weapon City Guards holds, given to ArmorerA (13610) in the same hex
+/// (`neworigins-3.0.0-g3-f42-t42.rep:1431`). `rules/give`: "GIVE [unit] ALL [item]".
+const GIVES_ITS_WEAPONS_AWAY: &str =
+    "GIVE 13610 ALL SWOR\nGIVE 13610 ALL MSWO\nGIVE 13610 ALL ASWR";
+
+/// Every finding the order check raises on `unit` for the turn's orders with `lines` in its block.
+fn findings_on(unit: &str, lines: &str) -> Vec<atlantis_hud_core::orders::semantics::Finding> {
+    let ruleset = crate::common::ruleset();
+    let mut parsed =
+        atlantis_hud_core::report::parse_report_full(atlantis_hud_fixtures::G3_F42_T42.text);
+    atlantis_hud_core::report::classify_units(&mut parsed, &ruleset);
+    atlantis_hud_core::orders::semantics::review_turn(
+        &parsed,
+        &orders(unit, lines),
+        Some(&ruleset),
+        atlantis_hud_core::orders::semantics::CheckOptions::default(),
+    )
+    .findings
+    .into_iter()
+    .filter(|finding| finding.unit_id.as_deref() == Some(unit))
+    .collect()
+}
+
+/// `Game::DoGuard1Orders` (`../Atlantis/runorders.cpp`) clears the guard of every unit at
+/// `GUARD_SET` or `GUARD_GUARD` that fails `Taxers(1)`, not only one ordered `GUARD 1`; it runs
+/// after `DoGiveOrders` (`Game::RunOrders`), so a guard that gives its weapons away loses its watch.
+#[test]
+fn a_guard_that_gives_its_weapons_away_does_not_preview_as_on_guard() {
+    let guards = previewed(CITY_GUARDS, GIVES_ITS_WEAPONS_AWAY);
+    assert!(!guards.on_guard, "{:?}", guards.flags);
+    assert!(
+        !guards
+            .flags
+            .iter()
+            .any(|flag| flag == "on guard" || flag == "guarding"),
+        "{:?}",
+        guards.flags
+    );
+}
+
+#[test]
+fn the_order_check_says_a_guard_that_gives_its_weapons_away_will_lose_its_guard() {
+    let findings = findings_on(CITY_GUARDS, GIVES_ITS_WEAPONS_AWAY);
+    let lost: Vec<_> = findings
+        .iter()
+        .filter(|finding| {
+            finding.code == atlantis_hud_core::orders::semantics::codes::GUARD_WITHOUT_TAX_ABILITY
+        })
+        .map(|finding| finding.message.as_str())
+        .collect();
+    assert_eq!(lost.len(), 1, "{findings:#?}");
+    assert!(
+        lost[0].starts_with("will lose its guard: this unit cannot tax"),
+        "{findings:#?}"
+    );
+}
+
+/// The same guard, keeping its weapons, keeps its watch and draws no warning.
+#[test]
+fn a_guard_that_keeps_its_weapons_keeps_its_guard() {
+    let guards = previewed(CITY_GUARDS, "");
+    assert!(guards.on_guard, "{:?}", guards.flags);
+    let findings = findings_on(CITY_GUARDS, "");
+    assert!(
+        findings.iter().all(|finding| finding.code
+            != atlantis_hud_core::orders::semantics::codes::GUARD_WITHOUT_TAX_ABILITY),
+        "{findings:#?}"
+    );
+}
