@@ -108,3 +108,12 @@ fn the_breakdown_says_twenty_eight_of_four_hundred_and_forty_five_men_can_tax() 
 fn a_fully_armed_unit_says_nothing_about_how_many_can_tax() {
     assert_eq!(silver("").tax_ready, None);
 }
+
+/// With its mithril swords given away too, City Guards keeps the 2 admantium swords: 2 of 445.
+#[test]
+fn two_kept_weapons_say_two_of_four_hundred_and_forty_five_men_can_tax() {
+    assert_eq!(
+        silver("GIVE 13610 ALL SWOR\nGIVE 13610 ALL MSWO").tax_ready,
+        Some(TaxReady { ready: 2, men: 445 })
+    );
+}

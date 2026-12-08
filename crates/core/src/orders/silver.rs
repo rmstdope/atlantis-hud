@@ -2437,10 +2437,11 @@ pub fn forecast_unit(
     // This unit's own combat ready men, which is its weight in the pillage share (`ah-q6bt`, D1).
     // `None` where they cannot be counted at all, which `price_pillage` doubts rather than reading
     // as a zero. Taken before the destructure below, which does not name every field.
-    let mine = readiness(&facts, ruleset).map(|read| read.ready);
+    let read = readiness(&facts, ruleset);
+    let mine = read.as_ref().map(|read| read.ready);
     // Some but not all of its men can tax (`ah-91xus`). Whether it taxes is settled below, once
     // `intents` and the refusal are in hand.
-    let partly_ready = readiness(&facts, ruleset)
+    let partly_ready = read
         .filter(|read| read.ready > 0 && read.ready < read.men)
         .map(|read| TaxReady {
             ready: read.ready,
@@ -10841,6 +10842,28 @@ mod tests {
     #[test]
     fn a_unit_that_does_not_tax_says_nothing_about_taxing() {
         assert_eq!(tax_ready_of(10, &[item(3, "SWOR")], &[], &[], &[]), None);
+    }
+
+    /// A refused tax collects nothing, so there is nothing to explain (`ah-91xus` review).
+    #[test]
+    fn a_partly_armed_taxer_whose_tax_is_refused_says_nothing() {
+        let flags = vec!["taxing".to_string()];
+        let items = [item(3, "SWOR")];
+        let facts = made_of(10, &[], &items, &flags);
+        let unit = forecast_unit(
+            facts,
+            RegionWages::default(),
+            PoolShares {
+                taxing_refused: true,
+                ..PoolShares::default()
+            },
+            FactionPurse::default(),
+            0,
+            no_market(),
+            SharedMarket::Adds(0),
+            Some(&ruleset()),
+        );
+        assert_eq!(unit.tax_ready, None);
     }
 
     /// Without a ruleset nothing can say what a weapon is, so every man is priced as before and
