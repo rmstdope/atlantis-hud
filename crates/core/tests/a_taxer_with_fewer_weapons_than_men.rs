@@ -56,9 +56,11 @@ fn taxed(lines: &str) -> i64 {
 #[test]
 fn two_kept_weapons_tax_for_two_men() {
     let taxed = taxed("GIVE 13610 ALL SWOR\nGIVE 13610 ALL MSWO");
-    assert!(
-        taxed > 0 && taxed <= 2 * 50,
-        "2 admantium swords make 2 taxers at $50 each, not 445: taxed {taxed}"
+    // City Guards' hex is not contended at that figure, so nothing shares the pool down.
+    assert_eq!(
+        taxed,
+        2 * 50,
+        "2 admantium swords make 2 taxers at $50 each, not 445"
     );
 }
 

@@ -24,7 +24,7 @@ use crate::common;
 /// purse is the $150 this case was found with: `data/SPEA`, "No skill is needed to wield this
 /// weapon", makes one taxer of each spear (`ah-o49f7`).
 ///
-/// The jungle hex as the report showed it, cut to our own units: three sharers with no silver,
+/// The jungle hex as the report showed it but for that spear, cut to our own units: three sharers with no silver,
 /// and four faction-mates put on `SHARE 0` this month - two holding silver (4868, 4862), a leader
 /// with none (4216), and a quartermaster in a Caravanserai for the `TRANSPORT` (5508).
 const REPORT: &str = "Bog Brawlers (5) Report
