@@ -2,8 +2,7 @@ import { diagnosticTargets } from "./diagnosticNav";
 import {
   bareWords,
   keywordCaseChanges,
-  keywordJustFinished,
-  keywordsEndedByEnter,
+  keywordsBeforeCaret,
   uppercaseKeywords,
   uppercaseLine
 } from "./orderCase";
@@ -79,8 +78,7 @@ export interface OrderProcessing {
   readonly uppercaseLine: WithoutSyntax<typeof uppercaseLine>;
   readonly keywordCaseChanges: WithoutSyntax<typeof keywordCaseChanges>;
   readonly uppercaseKeywords: WithoutSyntax<typeof uppercaseKeywords>;
-  readonly keywordJustFinished: WithoutSyntax<typeof keywordJustFinished>;
-  readonly keywordsEndedByEnter: WithoutSyntax<typeof keywordsEndedByEnter>;
+  readonly keywordsBeforeCaret: WithoutSyntax<typeof keywordsBeforeCaret>;
   readonly lineDepths: WithoutSyntax<typeof lineDepths>;
   readonly indentChanges: WithoutSyntax<typeof indentChanges>;
   readonly indentBlock: WithoutSyntax<typeof indentBlock>;
@@ -136,8 +134,7 @@ export function orderProcessingFor(rulesetId: string | null | undefined): OrderP
     uppercaseLine: (line, vocabulary) => uppercaseLine(line, vocabulary, syntax),
     keywordCaseChanges: (text, vocabulary, protect) => keywordCaseChanges(text, vocabulary, protect, syntax),
     uppercaseKeywords: (text, vocabulary) => uppercaseKeywords(text, vocabulary, syntax),
-    keywordJustFinished: (line, at, vocabulary) => keywordJustFinished(line, at, vocabulary, syntax),
-    keywordsEndedByEnter: (line, at, vocabulary) => keywordsEndedByEnter(line, at, vocabulary, syntax),
+    keywordsBeforeCaret: (line, at, vocabulary) => keywordsBeforeCaret(line, at, vocabulary, syntax),
     lineDepths: (text) => lineDepths(text, syntax),
     indentChanges: (text) => indentChanges(text, syntax),
     indentBlock: (text) => indentBlock(text, syntax),

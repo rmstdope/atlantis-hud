@@ -5,8 +5,7 @@ import {
   buildVocabulary,
   isKeyword,
   keywordCaseChanges,
-  keywordJustFinished,
-  keywordsEndedByEnter,
+  keywordsBeforeCaret,
   uppercaseKeywords,
   uppercaseLine,
 } from "./orderCase";
@@ -110,63 +109,61 @@ describe("uppercaseKeywords", () => {
   });
 });
 
-describe("keywordJustFinished", () => {
-  it("finds the word just finished", () => {
-    expect(keywordJustFinished("move", 4, vocabulary, "origins")).toEqual({ from: 0, to: 4, upper: "MOVE" });
-  });
-
-  it("finds nothing inside a quote", () => {
-    expect(keywordJustFinished('name "move', 10, vocabulary, "origins")).toBeNull();
-  });
-
-  it("finds nothing in a comment", () => {
-    expect(keywordJustFinished("; move", 6, vocabulary, "origins")).toBeNull();
-  });
-
-  it("finds nothing when the word is not a keyword", () => {
-    expect(keywordJustFinished("frobnicate", 10, vocabulary, "origins")).toBeNull();
-  });
-
-  it("looks past trailing punctuation the player typed", () => {
-    expect(keywordJustFinished("move n,", 7, vocabulary, "origins")).toEqual({ from: 5, to: 6, upper: "N" });
-  });
-
-  it("finds nothing when another word stands between the caret and the keyword", () => {
-    expect(keywordJustFinished("move frobnicate", 15, vocabulary, "origins")).toBeNull();
-  });
-
-  it("finds nothing when the caret is mid-word", () => {
-    expect(keywordJustFinished("move n", 2, vocabulary, "origins")).toBeNull();
-  });
-});
-
-describe("keywordsEndedByEnter", () => {
+describe("keywordsBeforeCaret", () => {
   // ah-el6jv: Enter at the end of an untouched lower-case order shouted only its last word.
   it("shouts every keyword of an untouched line, not only the one before the caret", () => {
-    expect(keywordsEndedByEnter("@give 0 all silv", 16, vocabulary, "origins")).toEqual([
+    expect(keywordsBeforeCaret("@give 0 all silv", 16, vocabulary, "origins")).toEqual([
       { from: 1, to: 5, insert: "GIVE" },
       { from: 8, to: 11, insert: "ALL" },
       { from: 12, to: 16, insert: "SILV" }
     ]);
   });
 
-  it("leaves the text after the caret alone, since it moves to the new line", () => {
-    expect(keywordsEndedByEnter("move n", 4, vocabulary, "origins")).toEqual([
+  it("finds the word just finished", () => {
+    expect(keywordsBeforeCaret("move", 4, vocabulary, "origins")).toEqual([
+      { from: 0, to: 4, insert: "MOVE" }
+    ]);
+  });
+
+  it("finds nothing inside a quote or a comment, nor a word that is no keyword", () => {
+    expect(keywordsBeforeCaret('name "move', 10, vocabulary, "origins")).toEqual([
+      { from: 0, to: 4, insert: "NAME" }
+    ]);
+    expect(keywordsBeforeCaret("; move", 6, vocabulary, "origins")).toEqual([]);
+    expect(keywordsBeforeCaret("frobnicate", 10, vocabulary, "origins")).toEqual([]);
+  });
+
+  it("looks past trailing punctuation the player typed", () => {
+    expect(keywordsBeforeCaret("move n,", 7, vocabulary, "origins")).toEqual([
+      { from: 0, to: 4, insert: "MOVE" },
+      { from: 5, to: 6, insert: "N" }
+    ]);
+  });
+
+  // ah-m5ee3: Space after an untouched order shouted only the word before it, as Enter once did.
+  it("shouts an earlier keyword even when a word that is no keyword stands before the caret", () => {
+    expect(keywordsBeforeCaret("move frobnicate", 15, vocabulary, "origins")).toEqual([
+      { from: 0, to: 4, insert: "MOVE" }
+    ]);
+  });
+
+  it("leaves the text after the caret alone, for a later space or Enter", () => {
+    expect(keywordsBeforeCaret("move n", 4, vocabulary, "origins")).toEqual([
       { from: 0, to: 4, insert: "MOVE" }
     ]);
   });
 
   it("does not shout a word the caret splits", () => {
     // `study` is a keyword, so only the caret-side filter keeps it unshouted.
-    expect(keywordsEndedByEnter("study", 2, vocabulary, "origins")).toEqual([]);
+    expect(keywordsBeforeCaret("study", 2, vocabulary, "origins")).toEqual([]);
   });
 
   it("asks for nothing on a line already in upper case", () => {
-    expect(keywordsEndedByEnter("GIVE 0 ALL SILV", 15, vocabulary, "origins")).toEqual([]);
+    expect(keywordsBeforeCaret("GIVE 0 ALL SILV", 15, vocabulary, "origins")).toEqual([]);
   });
 
   it("keeps quoted names and comments as written", () => {
-    expect(keywordsEndedByEnter('name unit "move" ; study', 24, vocabulary, "origins")).toEqual([
+    expect(keywordsBeforeCaret('name unit "move" ; study', 24, vocabulary, "origins")).toEqual([
       { from: 0, to: 4, insert: "NAME" },
       { from: 5, to: 9, insert: "UNIT" }
     ]);
@@ -287,7 +284,7 @@ describe("free-text arguments of DESCRIBE and NAME", () => {
 
   it("does not shout a keyword just finished inside a description", () => {
     const line = "DESCRIBE UNIT Outlaw of";
-    expect(keywordJustFinished(line, line.length, prose, "origins")).toBeNull();
+    expect(keywordsBeforeCaret(line, line.length, prose, "origins")).toEqual([]);
   });
 
   it("offers no case change inside a description", () => {
@@ -297,16 +294,12 @@ describe("free-text arguments of DESCRIBE and NAME", () => {
   });
 
   it("still cases the order and its target while they are typed", () => {
-    expect(keywordJustFinished("describe", 8, prose, "origins")).toEqual({
-      from: 0,
-      to: 8,
-      upper: "DESCRIBE",
-    });
-    expect(keywordJustFinished("DESCRIBE unit", 13, prose, "origins")).toEqual({
-      from: 9,
-      to: 13,
-      upper: "UNIT",
-    });
+    expect(keywordsBeforeCaret("describe", 8, prose, "origins")).toEqual([
+      { from: 0, to: 8, insert: "DESCRIBE" }
+    ]);
+    expect(keywordsBeforeCaret("DESCRIBE unit", 13, prose, "origins")).toEqual([
+      { from: 9, to: 13, insert: "UNIT" }
+    ]);
   });
 
   it("takes a quoted name as the whole free text, so a word after the closing quote is cased", () => {

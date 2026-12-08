@@ -58,7 +58,7 @@ const POLICY_OPERATIONS = [
   "uppercaseLine",
   "keywordCaseChanges",
   "uppercaseKeywords",
-  "keywordJustFinished",
+  "keywordsBeforeCaret",
   "lineDepths",
   "indentChanges",
   "indentBlock",
