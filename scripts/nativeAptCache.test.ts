@@ -21,7 +21,8 @@ function nativeJob(): string {
 describe("the native job's apt archive cache", () => {
   const job = nativeJob();
   const restore = job.indexOf("uses: actions/cache/restore@");
-  const install = job.indexOf("apt-get install");
+  // The real install, not the simulated one (`-s`) the cache key is computed from.
+  const install = job.indexOf("apt-get install -y");
   const save = job.indexOf("uses: actions/cache/save@");
 
   it("restores the archives before installing, and saves them after", () => {
@@ -34,7 +35,7 @@ describe("the native job's apt archive cache", () => {
     const paths = [...job.matchAll(/path:\s*(\S*apt-archives\S*)/g)].map((match) => match[1]);
     expect(paths.length).toBe(2);
     expect(new Set(paths).size).toBe(1);
-    expect(job).toMatch(/apt-get install[^\n]*-o Dir::Cache::Archives=/);
+    expect(job).toMatch(/apt-get install -y[^\n]*-o Dir::Cache::Archives=/);
   });
 
   it("does not save a cache it restored by exact key", () => {

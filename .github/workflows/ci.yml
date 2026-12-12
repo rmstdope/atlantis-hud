@@ -607,18 +607,23 @@ jobs:
       # and it has stayed fast. The cache is first-party actions/cache, split into restore and save
       # so the archives are saved as soon as the install succeeds rather than only on a green run.
       #
-      # The key carries the Ubuntu release, a hash of the package list and the ISO week. A new week
-      # restores last week's archives by prefix, downloads only what changed, and `autoclean` drops
-      # the versions the archive no longer carries before the new key is saved, so the cache tracks
-      # security updates without growing. A prebuilt image would remove the step entirely, at the
+      # The key carries the Ubuntu release, a hash of the package list and a hash of the exact
+      # versions apt would install now (from a simulated install after `apt-get update`). So the key
+      # changes exactly when a download would happen: an update restores the previous archives by
+      # prefix, downloads only the changed packages, and `autoclean` drops the versions the archive
+      # no longer carries before the new key is saved, so the cache tracks security updates without
+      # growing. A failed `update` here only makes the key stale; the install step updates again. A prebuilt image would remove the step entirely, at the
       # cost of a registry, a publishing pipeline and a rebuild whenever the list changes; it is
       # the next step if a mirror still fails a run that had a cache to start from (ah-j6j7).
       - name: Pick the apt archive cache key
         id: apt-key
         run: |
+          sudo timeout -k 30s 120s apt-get update || echo "::warning::apt-get update failed; the cache key may be stale"
           prefix="apt-native-$(lsb_release -rs)-$(printf '%s' "$APT_PACKAGES" | sha256sum | cut -c1-12)-"
+          # $APT_PACKAGES is unquoted on purpose: it is a space-separated list of package names.
+          versions="$(apt-get install -s --no-install-recommends $APT_PACKAGES | grep '^Inst ' | sort | sha256sum | cut -c1-12)"
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
-          echo "key=$prefix$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+          echo "key=$prefix$versions" >> "$GITHUB_OUTPUT"
 
       - name: Restore apt archives
         id: apt-cache
