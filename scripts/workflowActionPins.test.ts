@@ -9,6 +9,8 @@ const COMPOSITE_ACTIONS = join(ROOT, ".github", "actions");
 const EXPECTED_MAJORS = {
   "actions/checkout": 7,
   "actions/cache": 6,
+  "actions/cache/restore": 6,
+  "actions/cache/save": 6,
   "actions/setup-node": 7,
   "actions/upload-artifact": 7,
   "actions/download-artifact": 8,

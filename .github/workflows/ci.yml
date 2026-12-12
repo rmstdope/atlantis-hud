@@ -574,6 +574,8 @@ jobs:
     timeout-minutes: 30
     env:
       TAURI_DRIVER_VERSION: 2.0.6
+      # What the native job installs with apt; the list is also part of the archive cache's key.
+      APT_PACKAGES: libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev libxdo-dev webkitgtk-webdriver xvfb
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -597,11 +599,35 @@ jobs:
       # common case of a single bad mirror. `timeout-minutes` on the step is the outer belt for the
       # two attempts and the sleep.
       #
-      # No apt cache: every option needs a third-party action, and this is the one job that builds
-      # a release binary. If the stall survives this bounding, the next step is a prebuilt image
-      # carrying these six packages - which removes the step entirely, and costs a registry, a
-      # publishing pipeline and a rebuild whenever the list changes. That is the known answer for
-      # a third sighting; it is deliberately not taken here (ah-j6j7).
+      # The bounding was not enough on its own. A slow mirror (not a stalled one) kept failing both
+      # attempts: libwebkit2gtk alone, 25 MB from azure.archive.ubuntu.com, took over two minutes,
+      # and the step failed in ah-728m.3, on main on 2026-12-08, and on Dependabot #2100 (ah-rvcqt).
+      # So the downloaded .deb files are kept in a cache, and most runs install from it without
+      # fetching a package from the mirror at all. Only `apt-get update` still goes to the network,
+      # and it has stayed fast. The cache is first-party actions/cache, split into restore and save
+      # so the archives are saved as soon as the install succeeds rather than only on a green run.
+      #
+      # The key carries the Ubuntu release, a hash of the package list and the ISO week. A new week
+      # restores last week's archives by prefix, downloads only what changed, and `autoclean` drops
+      # the versions the archive no longer carries before the new key is saved, so the cache tracks
+      # security updates without growing. A prebuilt image would remove the step entirely, at the
+      # cost of a registry, a publishing pipeline and a rebuild whenever the list changes; it is
+      # the next step if a mirror still fails a run that had a cache to start from (ah-j6j7).
+      - name: Pick the apt archive cache key
+        id: apt-key
+        run: |
+          prefix="apt-native-$(lsb_release -rs)-$(printf '%s' "$APT_PACKAGES" | sha256sum | cut -c1-12)-"
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "key=$prefix$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore apt archives
+        id: apt-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/apt-archives
+          key: ${{ steps.apt-key.outputs.key }}
+          restore-keys: ${{ steps.apt-key.outputs.prefix }}
+
       - name: Install system dependencies
         timeout-minutes: 11
         run: |
@@ -611,10 +637,18 @@ jobs:
           # `timeout` could not kill a privileged apt even if it did reach it. `-k` follows an
           # ignored TERM with a KILL, since a stall is exactly the state where a graceful stop may
           # not arrive.
+          archives="$HOME/apt-archives"
+          mkdir -p "$archives/partial"
           for attempt in 1 2; do
+            # $APT_PACKAGES is unquoted on purpose: it is a space-separated list of package names.
             if sudo timeout -k 30s 120s apt-get update \
-              && sudo timeout -k 30s 180s apt-get install -y --no-install-recommends \
-                libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev libxdo-dev webkitgtk-webdriver xvfb; then
+              && sudo timeout -k 30s 180s apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$archives" \
+                $APT_PACKAGES; then
+              # Drop the versions the archive no longer carries, and hand what is left back to the
+              # runner user so the cache action can read every file of it.
+              sudo apt-get autoclean -o Dir::Cache::Archives="$archives"
+              sudo rm -rf "$archives/partial" "$archives/lock"
+              sudo chown -R "$(id -u):$(id -g)" "$archives"
               exit 0
             fi
             echo "::warning::apt install attempt $attempt failed or timed out"
@@ -622,6 +656,13 @@ jobs:
           done
           echo "::error::apt install failed twice; see the warnings above"
           exit 1
+
+      - name: Save apt archives
+        if: steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/apt-archives
+          key: ${{ steps.apt-key.outputs.key }}
 
       - name: Setup Node
         uses: actions/setup-node@v7
