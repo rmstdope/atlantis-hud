@@ -10,6 +10,9 @@ import { describe, expect, it } from "vitest";
  * workbox-build, mocha and archiver still reach minimatch 10 through glob 11, glob 13 and readdir-glob 3,
  * so the fix is an override in package.json (`pnpm.overrides`). Without this test, dropping one of
  * those overrides would bring a vulnerable version back with nothing to say so but a new alert.
+ *
+ * The glob and readdir-glob overrides can go once workbox-build, mocha and archiver depend on glob 14+
+ * or minimatch 11 themselves; remove one and run this test to see whether it still holds.
  */
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,11 +31,10 @@ function compare(a: Version, b: Version): number {
   return 0;
 }
 
-/** Every minimatch version the lockfile resolves, read from its `packages:` keys. */
+/** Every minimatch version the lockfile resolves, once each (it is keyed under `packages:` and `snapshots:`). */
 function lockedMinimatchVersions(lock: string): Version[] {
-  return [...lock.matchAll(/^ {2}minimatch@(\d+)\.(\d+)\.(\d+):$/gm)].map(
-    (m) => [Number(m[1]), Number(m[2]), Number(m[3])] as Version
-  );
+  const keys = new Set([...lock.matchAll(/^ {2}minimatch@(\d+\.\d+\.\d+):$/gm)].map((m) => m[1]));
+  return [...keys].map((key) => key.split(".").map(Number) as Version);
 }
 
 describe("minimatch in pnpm-lock.yaml", () => {
