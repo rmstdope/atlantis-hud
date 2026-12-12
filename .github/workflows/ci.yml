@@ -612,18 +612,29 @@ jobs:
       # changes exactly when a download would happen: an update restores the previous archives by
       # prefix, downloads only the changed packages, and `autoclean` drops the versions the archive
       # no longer carries before the new key is saved, so the cache tracks security updates without
-      # growing. A failed `update` here only makes the key stale; the install step updates again. A prebuilt image would remove the step entirely, at the
-      # cost of a registry, a publishing pipeline and a rebuild whenever the list changes; it is
-      # the next step if a mirror still fails a run that had a cache to start from (ah-j6j7).
+      # growing. A failed `update` here only makes the key stale; the install step updates again.
+      # A simulation that resolves nothing (no usable package lists at all) gets a key of its own
+      # run and is never saved, so no run can save a cache under the hash of empty input.
+      #
+      # A prebuilt image would remove the step entirely, at the cost of a registry, a publishing
+      # pipeline and a rebuild whenever the list changes; it is the next step if a mirror still
+      # fails a run that had a cache to start from (ah-j6j7).
       - name: Pick the apt archive cache key
         id: apt-key
         run: |
           sudo timeout -k 30s 120s apt-get update || echo "::warning::apt-get update failed; the cache key may be stale"
           prefix="apt-native-$(lsb_release -rs)-$(printf '%s' "$APT_PACKAGES" | sha256sum | cut -c1-12)-"
           # $APT_PACKAGES is unquoted on purpose: it is a space-separated list of package names.
-          versions="$(apt-get install -s --no-install-recommends $APT_PACKAGES | grep '^Inst ' | sort | sha256sum | cut -c1-12)"
+          # The step runs without pipefail, so an empty result, not an exit status, is the failure signal.
+          inst="$(apt-get install -s --no-install-recommends $APT_PACKAGES | grep '^Inst ' | sort || true)"
           echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
-          echo "key=$prefix$versions" >> "$GITHUB_OUTPUT"
+          if [ -n "$inst" ]; then
+            echo "key=$prefix$(printf '%s\n' "$inst" | sha256sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+            echo "save=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::apt could not resolve the package versions; this run will not save the archive cache"
+            echo "key=${prefix}unresolved-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Restore apt archives
         id: apt-cache
@@ -663,7 +674,7 @@ jobs:
           exit 1
 
       - name: Save apt archives
-        if: steps.apt-cache.outputs.cache-hit != 'true'
+        if: steps.apt-cache.outputs.cache-hit != 'true' && steps.apt-key.outputs.save == 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/apt-archives

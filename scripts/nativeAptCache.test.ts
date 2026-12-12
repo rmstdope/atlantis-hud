@@ -42,4 +42,10 @@ describe("the native job's apt archive cache", () => {
     const saveStep = job.slice(job.lastIndexOf("- name:", save), save);
     expect(saveStep).toMatch(/if:[^\n]*cache-hit != 'true'/);
   });
+
+  it("does not save under a key it could not resolve from apt's versions", () => {
+    const saveStep = job.slice(job.lastIndexOf("- name:", save), save);
+    expect(saveStep).toMatch(/if:[^\n]*steps\.apt-key\.outputs\.save == 'true'/);
+    expect(job).toMatch(/echo "save=true" >> "\$GITHUB_OUTPUT"/);
+  });
 });
