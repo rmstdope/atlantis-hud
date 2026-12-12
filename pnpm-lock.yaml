@@ -216,8 +216,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/im-fell-english':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/im-fell-english-sc':
         specifier: ^5.3.0
         version: 5.3.0
@@ -1053,8 +1053,8 @@ packages:
   '@fontsource/im-fell-english-sc@5.3.0':
     resolution: {integrity: sha512-jKnCJ22tgVwxWVs1YQ/GCWmP60ulVq49IJZ7c0wgv0MXHe8T8LPbl0sOteYLOkCURW5+ZKwFiLNU2h/l9fHgrg==}
 
-  '@fontsource/im-fell-english@5.3.0':
-    resolution: {integrity: sha512-FcgdWfY9WeUM2gQkfmwhn4Ed9LVtlll8LSSZvHfbsUrnHK5tHHnGg6BgwAfHogp52adU3eE89J/3B52qV3b+Vw==}
+  '@fontsource/im-fell-english@5.3.1':
+    resolution: {integrity: sha512-LkvGX4SjHjJlXCxLIybXiU+nAL1fL4WFOSKxJ5OAYQ9AP+QNHYGjSAEXebvCxDf0LXR4+eHtbnWlUqUPKzpFHw==}
 
   '@fontsource/lato@5.3.0':
     resolution: {integrity: sha512-0WhF/4rhrw+ErIyneKvhHn2YAl+xf8GDtllgOgOzDmeaSlLQtjpChXaQOpWhG2BchQW0WJy2zLV12Hdg0ndOMw==}
@@ -5454,7 +5454,7 @@ snapshots:
 
   '@fontsource/im-fell-english-sc@5.3.0': {}
 
-  '@fontsource/im-fell-english@5.3.0': {}
+  '@fontsource/im-fell-english@5.3.1': {}
 
   '@fontsource/lato@5.3.0': {}
 
