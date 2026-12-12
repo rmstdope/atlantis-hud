@@ -46,6 +46,11 @@
     "vitest": "^5.1.2"
   },
   "pnpm": {
+    "overrides": {
+      "glob@>=11 <14": "^14.0.9",
+      "readdir-glob@3": "^4.0.0",
+      "minimatch@>=7 <11.0.10": "^11.0.10"
+    },
     "patchedDependencies": {
       "@codemirror/view@6.44.2": "patches/@codemirror__view@6.44.2.patch"
     }
