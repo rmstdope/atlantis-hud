@@ -227,8 +227,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/lato':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/press-start-2p':
         specifier: ^5.3.1
         version: 5.3.1
@@ -1061,8 +1061,8 @@ packages:
   '@fontsource/im-fell-english@5.3.1':
     resolution: {integrity: sha512-LkvGX4SjHjJlXCxLIybXiU+nAL1fL4WFOSKxJ5OAYQ9AP+QNHYGjSAEXebvCxDf0LXR4+eHtbnWlUqUPKzpFHw==}
 
-  '@fontsource/lato@5.3.0':
-    resolution: {integrity: sha512-0WhF/4rhrw+ErIyneKvhHn2YAl+xf8GDtllgOgOzDmeaSlLQtjpChXaQOpWhG2BchQW0WJy2zLV12Hdg0ndOMw==}
+  '@fontsource/lato@5.3.1':
+    resolution: {integrity: sha512-3fCexcl0jgsXaKforqhq4OW8R+Fumi0hJMwQGFfbr6yOBWpKhv8HF5DeLnNMB2LKGbTnh8Mv2jvXIXSsEeZHGg==}
 
   '@fontsource/press-start-2p@5.3.1':
     resolution: {integrity: sha512-dyMnUtvCuQsIDrPk77UkTeqzw2YO+7wsmOJcxaGlf3s1WQ6WDXqVO3SBpkBfZZLvUtegLAKkbRoMyUZK7g+OSA==}
@@ -5429,7 +5429,7 @@ snapshots:
 
   '@fontsource/im-fell-english@5.3.1': {}
 
-  '@fontsource/lato@5.3.0': {}
+  '@fontsource/lato@5.3.1': {}
 
   '@fontsource/press-start-2p@5.3.1': {}
 
