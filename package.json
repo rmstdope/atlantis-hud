@@ -31,7 +31,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript-eslint/eslint-plugin": "^8.75.0",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "@wdio/cli": "^10.2.0",
     "@wdio/globals": "^10.2.0",
     "@wdio/local-runner": "^10.2.0",
