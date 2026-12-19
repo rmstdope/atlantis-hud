@@ -49,7 +49,8 @@
     "overrides": {
       "glob@>=11 <14": "^14.0.9",
       "readdir-glob@3": "^4.0.0",
-      "minimatch@>=7 <11.0.10": "^11.0.10"
+      "minimatch@>=7 <11.0.10": "^11.0.10",
+      "css-what@>=3 <8.1.0": "^8.1.0"
     },
     "patchedDependencies": {
       "@codemirror/view@6.44.2": "patches/@codemirror__view@6.44.2.patch"
