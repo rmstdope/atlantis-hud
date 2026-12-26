@@ -1200,7 +1200,6 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       return;
     }
     draggedRef.current = false;
-    panningRef.current = true;
     const start = { x: event.clientX, y: event.clientY };
     const origin = viewRef.current;
     // Deliberately no `setPointerCapture`. Capturing the pointer on the root retargets the click
@@ -1221,6 +1220,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       if (Math.abs(dx) > DRAG_SLOP || Math.abs(dy) > DRAG_SLOP) {
         draggedRef.current = true;
       }
+      panningRef.current = true;
       slide({ tx: origin.tx + dx, ty: origin.ty + dy, step: origin.step });
     };
     const up = () => {
