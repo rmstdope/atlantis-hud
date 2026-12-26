@@ -707,6 +707,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const viewRef = useRef<Viewport>(ORIGIN);
   const carryRef = useRef(0);
   const draggedRef = useRef(false);
+  // Whether a pan is under way, which is when `viewRef` is ahead of the store.
+  const panningRef = useRef(false);
   const pendingFocusRef = useRef<string | null>(null);
 
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -730,10 +732,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   // Kept in step with `view` on every render, so the DOM transform below (applyView, driven by
   // this ref) never lags behind a view that just changed through the store - most visibly on a
   // game switch, where the store drops to ORIGIN the instant the previous game's committed
-  // viewport is cleared, before the frame effect has decided what replaces it. A drag or wheel
-  // gesture writes this ref directly and skips React state entirely (see `slide`), so this line
-  // never runs mid-gesture to clobber it - same pattern as `selectRef` above.
-  viewRef.current = view;
+  // viewport is cleared, before the frame effect has decided what replaces it.
+  //
+  // Except while a pan is under way: a drag writes this ref directly and tells the store only when
+  // the pointer lifts (see `slide`), so a render landing in between - validation finishing, say -
+  // still has the view from before the drag, and taking it would undo the pan (ah-3d7d8).
+  if (!panningRef.current) {
+    viewRef.current = view;
+  }
 
   const onLevel = useMemo(
     () => model.hexes.filter((hex) => hex.coordinate.z === level),
@@ -1194,6 +1200,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       return;
     }
     draggedRef.current = false;
+    panningRef.current = true;
     const start = { x: event.clientX, y: event.clientY };
     const origin = viewRef.current;
     // Deliberately no `setPointerCapture`. Capturing the pointer on the root retargets the click
@@ -1222,6 +1229,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       // `pointercancel` as well as `pointerup`, because a gesture the browser takes over (a touch
       // becoming a scroll, for instance) would otherwise leave selection off everywhere for good.
       window.removeEventListener("pointercancel", up);
+      panningRef.current = false;
       releaseSelection();
       if (draggedRef.current) {
         // A hand on the map is the reader taking control: a peek in flight stops expecting to be

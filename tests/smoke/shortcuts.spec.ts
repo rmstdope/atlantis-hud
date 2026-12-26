@@ -606,6 +606,46 @@ test("the map really answers the gestures the overlay describes", async ({ page 
   await expect(page.getByTestId("map-export-panel")).toBeVisible();
 });
 
+/**
+ * A drag writes the view past React, so a render landing while the pointer is still down knows only
+ * the view from before the drag. It used to put that one back, and letting go then kept it: the pan
+ * was lost whenever, say, validation finished between the last move and the release (ah-3d7d8).
+ *
+ * Resizing the window is what forces the render here, because the map measures itself and nothing
+ * about a resize moves a view that is already framed.
+ */
+test("a drag survives the map being redrawn before the pointer is let go", async ({ page }) => {
+  await loadReport(page);
+  await waitForValidation(page);
+  const map = page.getByTestId("map-canvas");
+  const box = await map.boundingBox();
+  if (!box) {
+    throw new Error("the map has no box to gesture over");
+  }
+  const open = { x: box.x + 30, y: box.y + 20 };
+
+  const before = await mapTransform(page);
+  await page.mouse.move(open.x, open.y);
+  await page.mouse.down();
+  await page.mouse.move(open.x + 120, open.y + 70, { steps: 8 });
+  const dragged = await mapTransform(page);
+  expect(dragged).not.toBe(before);
+
+  const viewport = page.viewportSize();
+  if (!viewport) {
+    throw new Error("the window has no size to change");
+  }
+  await page.setViewportSize({ width: viewport.width + 40, height: viewport.height });
+  await expect.poll(async () => (await map.boundingBox())?.width).toBe(box.width + 40);
+  // Two frames: the map hears of its new size from a ResizeObserver, and draws in the one after.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  );
+  await page.mouse.up();
+
+  await expect.poll(() => mapTransform(page)).toBe(dragged);
+});
+
 test("right-click centres the view on a hex, without selecting it", async ({ page }) => {
   await loadReport(page);
   await selectHex(page, "1:7,53");
